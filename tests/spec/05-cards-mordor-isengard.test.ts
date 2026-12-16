@@ -206,10 +206,10 @@ describe('아이센가드', () => {
     expect(live(s, r)).toBeUndefined();
   });
 
-  it('강철 단조 — 방어도 4, 1장 뽑기', () => {
+  it('강철 단조 — 방어도 3, 1장 뽑기', () => {
     const s = arena();
     play(s, 'forge_armor');
-    expect(s.players[0].hero.armor).toBe(4);
+    expect(s.players[0].hero.armor).toBe(3);
     expect(s.players[0].hand).toHaveLength(1);
   });
 

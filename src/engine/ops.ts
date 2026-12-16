@@ -302,3 +302,22 @@ export const fx = {
     return ctx.target?.kind === 'unit' ? findUnit(ctx.s, ctx.target.uid) : undefined;
   },
 };
+
+/** 발굴 (excavate): draw the most expensive card in the deck (the first one on ties). */
+export function excavate(s: GameState, p: PlayerId) {
+  const pl = s.players[p];
+  if (!pl.deck.length) { draw(s, p, 1); return; }
+  let best = 0;
+  pl.deck.forEach((c, i) => { if (card(c.cardId).cost > card(pl.deck[best].cardId).cost) best = i; });
+  const [c] = pl.deck.splice(best, 1);
+  pl.deck.unshift(c);
+  draw(s, p, 1);
+}
+
+/** Lower a player's corruption (never below 0). */
+export function cleanse(s: GameState, p: PlayerId, n: number) {
+  const pl = s.players[p];
+  const before = pl.corruption;
+  pl.corruption = Math.max(0, pl.corruption - n);
+  if (before !== pl.corruption) emit(s, { t: 'corruption', player: p, amount: pl.corruption - before, total: pl.corruption });
+}

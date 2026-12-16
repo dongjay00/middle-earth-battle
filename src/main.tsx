@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import './engine/cards';
+import './engine/cards2';
 import './story/chapters';
 import './styles.css';
 import App from './ui/App';

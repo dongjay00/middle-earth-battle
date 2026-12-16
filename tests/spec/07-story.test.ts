@@ -7,10 +7,11 @@ const story = (id: string) => { const s = arena(); s.storyId = id; return s; };
 const rounds = (s: ReturnType<typeof arena>, n: number) => { for (let i = 0; i < n && s.winner === null; i++) passRound(s); };
 
 describe('스토리 데이터', () => {
-  it('8개 장이 『호빗』 3장, 『반지의 제왕』 5장 순서로 번호가 매겨져 있다', () => {
-    expect(CHAPTERS.map((c) => c.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(CHAPTERS.filter((c) => c.book === '호빗')).toHaveLength(3);
-    expect(CHAPTERS.filter((c) => c.book === '반지의 제왕')).toHaveLength(5);
+  it('15개 장이 『호빗』 5장, 『반지의 제왕』 10장 순서로 번호가 매겨져 있다', () => {
+    expect(CHAPTERS.map((c) => c.num)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(CHAPTERS.filter((c) => c.book === '호빗')).toHaveLength(5);
+    expect(CHAPTERS.filter((c) => c.book === '반지의 제왕')).toHaveLength(10);
+    expect(CHAPTERS.findIndex((c) => c.book === '반지의 제왕')).toBe(5);
   });
 
   for (const ch of CHAPTERS) {
@@ -27,7 +28,7 @@ describe('스토리 데이터', () => {
 });
 
 describe('버티기 승리 조건', () => {
-  const survive: [string, number][] = [['trolls', 6], ['weathertop', 7], ['moria', 6], ['helm', 9], ['blackgate', 10]];
+  const survive: [string, number][] = [['trolls', 6], ['barrow', 6], ['weathertop', 7], ['moria', 6], ['amon_hen', 7], ['helm', 9], ['shelob_lair', 7], ['blackgate', 10], ['mount_doom', 8]];
   for (const [id, n] of survive) {
     it(`${id}: 플레이어가 ${n}번의 턴을 버티고 다음 턴이 시작되면 승리한다`, () => {
       const s = story(id);
@@ -40,7 +41,7 @@ describe('버티기 승리 조건', () => {
   }
 
   it('버티기 조건이 없는 장(고블린·스마우그·펠렌노르)은 시간이 지나도 끝나지 않는다', () => {
-    for (const id of ['goblins', 'smaug', 'pelennor']) {
+    for (const id of ['goblins', 'spiders', 'smaug', 'five_armies', 'isengard_fall', 'pelennor']) {
       const s = story(id);
       s.players.forEach((p) => { p.deck = Array.from({ length: 40 }, (_, i) => ({ uid: 50000 + i + p.id * 100, cardId: 'easterling' })); });
       rounds(s, 12);

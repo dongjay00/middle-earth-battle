@@ -6,13 +6,13 @@
 
 export type PlayerId = 0 | 1;
 
-export type Faction = 'gondor' | 'elves' | 'mordor' | 'isengard' | 'neutral' | 'shadow';
+export type Faction = 'gondor' | 'elves' | 'mordor' | 'isengard' | 'dwarves' | 'shire' | 'neutral' | 'shadow';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 export type CardType = 'unit' | 'spell' | 'location';
 
 export type Tribe =
   | 'man' | 'elf' | 'dwarf' | 'hobbit' | 'wizard' | 'orc' | 'uruk'
-  | 'troll' | 'wraith' | 'beast' | 'ent' | 'spirit' | 'dragon' | 'goblin';
+  | 'troll' | 'wraith' | 'beast' | 'ent' | 'spirit' | 'dragon' | 'goblin' | 'spider';
 
 export type Keyword =
   | 'guard'    // 방패벽 — enemies must attack this first

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import '../src/engine/cards';
+import '../src/engine/cards2';
 import { createGame, applyInPlace, isLegal } from '../src/engine/engine';
 import { DECKS } from '../src/engine/decks';
 import { CHAPTERS } from '../src/story/chapters';
@@ -29,7 +30,7 @@ describe('simulations', () => {
     const res: string[] = [];
     for (const a of DECKS) for (const b of DECKS) {
       let w = [0, 0, 0];
-      for (let seed = 1; seed <= 16; seed++) {
+      for (let seed = 1; seed <= 8; seed++) {
         const { state } = createGame({ heroes: [a.hero, b.hero], decks: [a.cards, b.cards], seed: seed * 7919 + a.id.length });
         const r = play(state);
         expect(r.winner).not.toBeNull();

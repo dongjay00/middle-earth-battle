@@ -25,6 +25,8 @@ const ENAMEL: Record<Faction, [string, string]> = {
   isengard: ['#4a4d53', '#1a1b1e'],
   neutral: ['#6e4a22', '#2c1a08'],
   shadow: ['#4a2d66', '#1a0f26'],
+  dwarves: ['#2c4a5e', '#0f1e28'],
+  shire: ['#5a7a2e', '#22340e'],
 };
 
 /** Gradients shared by every card; rendered once at the app root. */
@@ -43,6 +45,8 @@ export function SvgDefs() {
         {metal('mt-isengard', [[0, '#e4e6e9'], [0.2, '#9a9ea5'], [0.45, '#4e5258'], [0.55, '#b4b8be'], [0.8, '#3b3e43'], [1, '#1c1d20']])}
         {metal('mt-neutral', [[0, '#f6dcae'], [0.2, '#c89356'], [0.45, '#7a4e20'], [0.55, '#dcae6e'], [0.8, '#6a4018'], [1, '#341e08']])}
         {metal('mt-shadow', [[0, '#d9c4ee'], [0.2, '#8c6aae'], [0.45, '#3e2658'], [0.55, '#9a7cbc'], [0.8, '#2e1a44'], [1, '#140a20']])}
+        {metal('mt-dwarves', [[0, '#fff0c8'], [0.2, '#d8a050'], [0.45, '#7a4a18'], [0.55, '#e8b86a'], [0.8, '#6a3a10'], [1, '#2e1604']])}
+        {metal('mt-shire', [[0, '#fbe6c2'], [0.2, '#c8915a'], [0.45, '#7a5230'], [0.55, '#dcae78'], [0.8, '#6a4424'], [1, '#2e1c0c']])}
         {metal('mt-legend', [[0, '#fffbe0'], [0.18, '#f6d77a'], [0.42, '#b47a1c'], [0.55, '#ffe9a6'], [0.8, '#a06a14'], [1, '#4a2c04']])}
         {metal('mt-stone', [[0, '#d9d4c8'], [0.3, '#9a948a'], [0.6, '#6a655c'], [1, '#2e2b26']])}
         {(Object.keys(ENAMEL) as Faction[]).map((f) => (
@@ -280,13 +284,13 @@ export function HeroFrame({ faction, name, hp, maxHp, armor, side }: {
         <path d="M-62 7.5Q0 1.5 62 7.5" fill="none" stroke={metal} strokeWidth="1" />
         <text y="2.5" textAnchor="middle" className="hero-name-svg" {...(name.length > 7 ? { textLength: 112, lengthAdjust: 'spacingAndGlyphs' } : {})}>{name}</text>
       </g>
-      <g transform="translate(150 132) scale(1.45)" className={hp < maxHp ? 'down' : ''}>
+      <g transform={`translate(150 132) scale(1.45)`} className={hp < maxHp ? 'down' : ''}>
         <path d="M-15 -15H15V-2C15 8 8 14 0 18C-8 14 -15 8 -15 -2Z" fill={metal} stroke={ink} strokeWidth="1" />
         <path d="M-11.5 -11.5H11.5V-2C11.5 6 6 10.8 0 14C-6 10.8 -11.5 6 -11.5 -2Z" fill="url(#gem-hp)" stroke={ink} strokeWidth=".6" />
         <text className="stat-num" y="5" fontSize="15" textAnchor="middle">{hp}</text>
       </g>
       {armor > 0 && (
-        <g transform="translate(20 132) scale(1.3)" className="hero-armor-svg">
+        <g transform={`translate(20 132) scale(1.3)`} className="hero-armor-svg">
           <path d="M0 -16L14 -10V0C14 9 8 14 0 18C-8 14 -14 9 -14 0V-10Z" fill="url(#mt-isengard)" stroke={ink} strokeWidth="1" />
           <path d="M0 -11L9 -7V0C9 6 5 10 0 13C-5 10 -9 6 -9 0V-7Z" fill="#5a5e66" stroke={ink} strokeWidth=".6" />
           <text className="stat-num" y="5" fontSize="14" textAnchor="middle">{armor}</text>

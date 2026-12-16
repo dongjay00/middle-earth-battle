@@ -33,6 +33,23 @@ export function Emblem({ faction, size = 40, color = 'currentColor' }: { faction
           <path d="M36 90c-8-6-12-18-12-30l-2-22c0-4 6-4 6 0l2 18 2-34c0-5 7-5 7 0l1 30 2-36c0-5 7-5 7 0l1 36 3-32c0-5 7-5 7 0l-1 34 4-22c1-4 7-3 6 1l-4 30c-2 14-6 24-14 30z" />
         </g></svg>
       );
+    case 'dwarves':
+      return (
+        <svg viewBox="0 0 100 100" style={s}><g fill={color}>
+          <path d="M18 18h64v14H58v8h-16v-8H18z" />
+          <path d="M44 40h12v44h-12z" />
+          <path d="M14 70h72l-8 14H22z" opacity=".85" />
+          <path d="M30 60h40v10H30z" />
+        </g></svg>
+      );
+    case 'shire':
+      return (
+        <svg viewBox="0 0 100 100" style={s}><g fill={color}>
+          <path d="M50 10C26 10 10 30 10 56v30h80V56C90 30 74 10 50 10zm0 10c19 0 30 16 30 36v22H20V56c0-20 11-36 30-36z" />
+          <circle cx="50" cy="56" r="5" />
+          <path d="M50 20v58M20 56h60" stroke={color} strokeWidth="2.5" opacity=".5" />
+        </g></svg>
+      );
     case 'shadow':
       return (
         <svg viewBox="0 0 100 100" style={s}><g fill={color}>

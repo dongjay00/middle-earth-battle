@@ -615,11 +615,7 @@
    },
    {
     "type": "play",
-    "uid": 35
-   },
-   {
-    "type": "play",
-    "uid": 34
+    "uid": 44
    },
    {
     "type": "attack",
@@ -642,48 +638,18 @@
    },
    {
     "type": "play",
-    "uid": 17
-   },
-   {
-    "type": "attack",
-    "attacker": 67,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 64,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 44
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
     "uid": 13,
     "target": {
      "kind": "unit",
-     "uid": 72
+     "uid": 63
     }
    },
    {
     "type": "attack",
     "attacker": 67,
     "target": {
-     "kind": "hero",
-     "player": 1
+     "kind": "unit",
+     "uid": 65
     }
    },
    {
@@ -692,14 +658,6 @@
     "target": {
      "kind": "hero",
      "player": 1
-    }
-   },
-   {
-    "type": "play",
-    "uid": 22,
-    "target": {
-     "kind": "unit",
-     "uid": 64
     }
    },
    {
@@ -711,10 +669,60 @@
    },
    {
     "type": "attack",
-    "attacker": 72,
+    "attacker": 68,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "attack",
+    "attacker": 69,
     "target": {
      "kind": "unit",
-     "uid": 67
+     "uid": 70
+    }
+   },
+   {
+    "type": "play",
+    "uid": 10
+   },
+   {
+    "type": "play",
+    "uid": 6
+   },
+   {
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 57
+   },
+   {
+    "type": "attack",
+    "attacker": 68,
+    "target": {
+     "kind": "unit",
+     "uid": 72
     }
    },
    {
@@ -726,18 +734,18 @@
    },
    {
     "type": "attack",
-    "attacker": 73,
+    "attacker": 64,
     "target": {
      "kind": "unit",
-     "uid": 74
+     "uid": 68
     }
    },
    {
     "type": "attack",
-    "attacker": 64,
+    "attacker": 69,
     "target": {
-     "kind": "unit",
-     "uid": 72
+     "kind": "hero",
+     "player": 1
     }
    },
    {
@@ -745,50 +753,38 @@
     "uid": 21,
     "target": {
      "kind": "unit",
-     "uid": 64
+     "uid": 69
     }
    },
    {
     "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 35
    },
    {
     "type": "play",
     "uid": 41
    },
    {
-    "type": "play",
-    "uid": 38,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 75,
-    "target": {
-     "kind": "unit",
-     "uid": 64
-    }
-   },
-   {
     "type": "end"
    },
    {
     "type": "play",
-    "uid": 12,
-    "target": {
-     "kind": "unit",
-     "uid": 73
-    }
+    "uid": 17
    },
    {
     "type": "play",
-    "uid": 10
+    "uid": 3,
+    "target": {
+     "kind": "unit",
+     "uid": 78
+    }
    },
    {
     "type": "attack",
-    "attacker": 73,
+    "attacker": 69,
     "target": {
      "kind": "hero",
      "player": 1
@@ -796,7 +792,7 @@
    },
    {
     "type": "attack",
-    "attacker": 76,
+    "attacker": 74,
     "target": {
      "kind": "hero",
      "player": 1
@@ -811,7 +807,72 @@
    },
    {
     "type": "play",
+    "uid": 38,
+    "target": {
+     "kind": "unit",
+     "uid": 79
+    }
+   },
+   {
+    "type": "play",
+    "uid": 34
+   },
+   {
+    "type": "play",
     "uid": 60
+   },
+   {
+    "type": "power"
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 12,
+    "target": {
+     "kind": "unit",
+     "uid": 69
+    }
+   },
+   {
+    "type": "play",
+    "uid": 27
+   },
+   {
+    "type": "play",
+    "uid": 28
+   },
+   {
+    "type": "attack",
+    "attacker": 74,
+    "target": {
+     "kind": "unit",
+     "uid": 82
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 69,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 80,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 39
    },
    {
     "type": "power"
@@ -825,27 +886,11 @@
     "uid": 51
    },
    {
-    "type": "attack",
-    "attacker": 77,
-    "target": {
-     "kind": "unit",
-     "uid": 80
-    }
-   },
-   {
     "type": "end"
    },
    {
     "type": "attack",
-    "attacker": 73,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 76,
+    "attacker": 69,
     "target": {
      "kind": "hero",
      "player": 1
@@ -854,11 +899,11 @@
   ],
   "expected": {
    "winner": 0,
-   "turn": 19,
+   "turn": 21,
    "active": 0,
    "players": [
     {
-     "hp": 23,
+     "hp": 19,
      "armor": 0,
      "hope": 10,
      "maxHope": 10,
@@ -866,40 +911,38 @@
      "fatigue": 0,
      "hand": [
       "mirror",
-      "galadhrim_archer",
       "rivendell",
-      "mirkwood_scout",
+      "elven_cloak",
       "legolas",
-      "huorn",
-      "huorn"
+      "gandalf_grey"
      ],
-     "deck": 10,
+     "deck": 9,
      "board": [
-      "glorfindel:7/7:ward",
-      "elrond:5/7",
+      "glorfindel:8/5:ward",
+      "elrond:5/5",
+      "lorien_sentry:1/1:ward",
       "arwen:3/4",
-      "haldir:2/4:guard",
-      "lorien_sentry:1/1:ward"
+      "huorn:2/5:guard",
+      "huorn:2/5:guard"
      ],
      "location": null
     },
     {
-     "hp": 0,
+     "hp": -7,
      "armor": 0,
      "hope": 0,
-     "maxHope": 9,
+     "maxHope": 10,
      "corruption": 0,
      "fatigue": 0,
      "hand": [
-      "orodruin",
-      "easterling"
+      "muster"
      ],
-     "deck": 16,
+     "deck": 15,
      "board": [
-      "mordor_orc:3/1",
-      "shagrat:4/2",
       "haradrim_archer:2/2",
       "gollum:3/1:stealth",
+      "mordor_orc:2/2",
+      "easterling:3/5",
       "mordor_orc:2/2"
      ],
      "location": "minas_morgul:1"
@@ -1124,7 +1167,8 @@
     "type": "end"
    },
    {
-    "type": "power"
+    "type": "play",
+    "uid": 15
    },
    {
     "type": "attack",
@@ -1151,10 +1195,6 @@
     }
    },
    {
-    "type": "play",
-    "uid": 21
-   },
-   {
     "type": "end"
    },
    {
@@ -1174,7 +1214,15 @@
    },
    {
     "type": "play",
-    "uid": 15
+    "uid": 19
+   },
+   {
+    "type": "attack",
+    "attacker": 71,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
    },
    {
     "type": "attack",
@@ -1193,26 +1241,18 @@
     }
    },
    {
-    "type": "attack",
-    "attacker": 71,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
     "type": "end"
    },
    {
     "type": "play",
-    "uid": 47
+    "uid": 48
    },
    {
     "type": "attack",
     "attacker": 73,
     "target": {
-     "kind": "unit",
-     "uid": 71
+     "kind": "hero",
+     "player": 0
     }
    },
    {
@@ -1236,7 +1276,7 @@
    },
    {
     "type": "attack",
-    "attacker": 74,
+    "attacker": 71,
     "target": {
      "kind": "hero",
      "player": 1
@@ -1248,44 +1288,10 @@
    },
    {
     "type": "attack",
-    "attacker": 69,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 48
-   },
-   {
-    "type": "attack",
-    "attacker": 73,
-    "target": {
-     "kind": "unit",
-     "uid": 76
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 26,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
     "attacker": 74,
     "target": {
-     "kind": "unit",
-     "uid": 77
+     "kind": "hero",
+     "player": 1
     }
    },
    {
@@ -1295,9 +1301,6 @@
      "kind": "hero",
      "player": 1
     }
-   },
-   {
-    "type": "power"
    },
    {
     "type": "end"
@@ -1311,11 +1314,19 @@
     "uid": 35
    },
    {
+    "type": "attack",
+    "attacker": 73,
+    "target": {
+     "kind": "unit",
+     "uid": 76
+    }
+   },
+   {
     "type": "end"
    },
    {
     "type": "attack",
-    "attacker": 74,
+    "attacker": 71,
     "target": {
      "kind": "hero",
      "player": 1
@@ -1324,46 +1335,45 @@
   ],
   "expected": {
    "winner": 0,
-   "turn": 17,
+   "turn": 15,
    "active": 0,
    "players": [
     {
-     "hp": 26,
+     "hp": 23,
      "armor": 0,
-     "hope": 9,
-     "maxHope": 9,
+     "hope": 8,
+     "maxHope": 8,
      "corruption": 0,
      "fatigue": 0,
      "hand": [
+      "eye_of_sauron",
       "orodruin",
       "barad_dur",
-      "mouth_card",
-      "morgul_blade",
-      "shelob"
+      "grond"
      ],
-     "deck": 17,
+     "deck": 19,
      "board": [
       "easterling:3/2",
-      "olog_hai:6/1",
-      "mordor_orc:2/2"
+      "olog_hai:6/7",
+      "mouth_card:4/5"
      ],
      "location": null
     },
     {
      "hp": 0,
      "armor": 0,
-     "hope": 1,
-     "maxHope": 8,
+     "hope": 0,
+     "maxHope": 7,
      "corruption": 3,
      "fatigue": 0,
      "hand": [
       "isengard_pits",
       "forge_armor",
-      "warg_rider",
-      "dunlending"
+      "warg_rider"
      ],
-     "deck": 17,
+     "deck": 18,
      "board": [
+      "uruk_token:3/1",
       "siege_ballista:2/5",
       "dunlending:3/3"
      ],
@@ -1373,11 +1383,11 @@
   }
  },
  {
-  "name": "isengard-vs-gondor",
+  "name": "isengard-vs-dwarves",
   "setup": {
    "heroes": [
     "saruman",
-    "aragorn"
+    "dain"
    ],
    "decks": [
     [
@@ -1413,6 +1423,787 @@
      "pippin"
     ],
     [
+     "dwarf_miner",
+     "dwarf_miner",
+     "erebor_shield",
+     "erebor_shield",
+     "iron_axe",
+     "iron_axe",
+     "blue_smith",
+     "blue_smith",
+     "durin_veteran",
+     "durin_veteran",
+     "balin",
+     "dwalin",
+     "dwalin",
+     "fili",
+     "fili",
+     "dain_card",
+     "boar_rider",
+     "boar_rider",
+     "roac",
+     "roac",
+     "arkenstone",
+     "mithril",
+     "mithril",
+     "dwarf_song",
+     "dwarf_song",
+     "axe_throw",
+     "axe_throw",
+     "erebor_hall",
+     "deep_mines",
+     "gimli"
+    ]
+   ],
+   "seed": 1003,
+   "first": 0
+  },
+  "actions": [
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 54
+   },
+   {
+    "type": "play",
+    "uid": 61
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 1
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 57,
+    "target": {
+     "kind": "unit",
+     "uid": 62
+    }
+   },
+   {
+    "type": "play",
+    "uid": 55
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 9
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 34
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 19,
+    "target": {
+     "kind": "unit",
+     "uid": 64
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 33
+   },
+   {
+    "type": "play",
+    "uid": 50
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 14
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "unit",
+     "uid": 65
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "unit",
+     "uid": 66
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 43
+   },
+   {
+    "type": "attack",
+    "attacker": 68,
+    "target": {
+     "kind": "unit",
+     "uid": 64
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 24
+   },
+   {
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 46
+   },
+   {
+    "type": "attack",
+    "attacker": 68,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 71,
+    "target": {
+     "kind": "unit",
+     "uid": 67
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 12,
+    "target": {
+     "kind": "unit",
+     "uid": 71
+    }
+   },
+   {
+    "type": "play",
+    "uid": 13,
+    "target": {
+     "kind": "unit",
+     "uid": 68
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "unit",
+     "uid": 68
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 69,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 70,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 45
+   },
+   {
+    "type": "play",
+    "uid": 37,
+    "target": {
+     "kind": "unit",
+     "uid": 74
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 75,
+    "target": {
+     "kind": "unit",
+     "uid": 63
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 10
+   },
+   {
+    "type": "play",
+    "uid": 8,
+    "target": {
+     "kind": "unit",
+     "uid": 69
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 69,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "play",
+    "uid": 5
+   },
+   {
+    "type": "attack",
+    "attacker": 72,
+    "target": {
+     "kind": "unit",
+     "uid": 76
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 70,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 73,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 42
+   },
+   {
+    "type": "attack",
+    "attacker": 80,
+    "target": {
+     "kind": "unit",
+     "uid": 77
+    }
+   },
+   {
+    "type": "play",
+    "uid": 36
+   },
+   {
+    "type": "attack",
+    "attacker": 74,
+    "target": {
+     "kind": "unit",
+     "uid": 70
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "attack",
+    "attacker": 69,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 72,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 79,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   }
+  ],
+  "expected": {
+   "winner": 0,
+   "turn": 17,
+   "active": 0,
+   "players": [
+    {
+     "hp": 26,
+     "armor": 1,
+     "hope": 9,
+     "maxHope": 9,
+     "corruption": 0,
+     "fatigue": 0,
+     "hand": [
+      "warg_rider",
+      "crebain",
+      "dunlending"
+     ],
+     "deck": 17,
+     "board": [
+      "uruk_token:5/3",
+      "uruk_crossbow:3/1",
+      "grima:1/3",
+      "isengard_smith:1/3",
+      "dunlending:3/3"
+     ],
+     "location": null
+    },
+    {
+     "hp": 0,
+     "armor": 0,
+     "hope": 0,
+     "maxHope": 8,
+     "corruption": 0,
+     "fatigue": 0,
+     "hand": [
+      "arkenstone",
+      "mithril",
+      "roac"
+     ],
+     "deck": 15,
+     "board": [
+      "fili:3/1",
+      "dwalin:6/1:rush",
+      "iron_axe:2/4"
+     ],
+     "location": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "dwarves-vs-shire",
+  "setup": {
+   "heroes": [
+    "dain",
+    "sam_hero"
+   ],
+   "decks": [
+    [
+     "dwarf_miner",
+     "dwarf_miner",
+     "erebor_shield",
+     "erebor_shield",
+     "iron_axe",
+     "iron_axe",
+     "blue_smith",
+     "blue_smith",
+     "durin_veteran",
+     "durin_veteran",
+     "balin",
+     "dwalin",
+     "dwalin",
+     "fili",
+     "fili",
+     "dain_card",
+     "boar_rider",
+     "boar_rider",
+     "roac",
+     "roac",
+     "arkenstone",
+     "mithril",
+     "mithril",
+     "dwarf_song",
+     "dwarf_song",
+     "axe_throw",
+     "axe_throw",
+     "erebor_hall",
+     "deep_mines",
+     "gimli"
+    ],
+    [
+     "hedge_warden",
+     "hedge_warden",
+     "bywater_archer",
+     "bywater_archer",
+     "lobelia",
+     "lobelia",
+     "hamfast",
+     "hamfast",
+     "rosie",
+     "rosie",
+     "maggot",
+     "maggot",
+     "old_took",
+     "bullroarer",
+     "fatty_bolger",
+     "fatty_bolger",
+     "second_breakfast",
+     "second_breakfast",
+     "pipeweed",
+     "pipeweed",
+     "hobbit_hole",
+     "bywater_battle",
+     "bywater_battle",
+     "scouring",
+     "green_dragon",
+     "brandy_hall",
+     "merry",
+     "pippin",
+     "sam",
+     "shire_gardener"
+    ]
+   ],
+   "seed": 1004,
+   "first": 0
+  },
+  "actions": [
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 60
+   },
+   {
+    "type": "play",
+    "uid": 61
+   },
+   {
+    "type": "play",
+    "uid": 47
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 57
+   },
+   {
+    "type": "attack",
+    "attacker": 62,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 29
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 52
+   },
+   {
+    "type": "attack",
+    "attacker": 62,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 11
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 45
+   },
+   {
+    "type": "attack",
+    "attacker": 62,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 65,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 66,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 13
+   },
+   {
+    "type": "attack",
+    "attacker": 69,
+    "target": {
+     "kind": "unit",
+     "uid": 68
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "unit",
+     "uid": 68
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 44,
+    "target": {
+     "kind": "unit",
+     "uid": 69
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 62,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 65,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   }
+  ],
+  "expected": {
+   "winner": 1,
+   "turn": 10,
+   "active": 1,
+   "players": [
+    {
+     "hp": 0,
+     "armor": 0,
+     "hope": 0,
+     "maxHope": 5,
+     "corruption": 0,
+     "fatigue": 0,
+     "hand": [
+      "mithril",
+      "dain_card",
+      "mithril",
+      "dwalin",
+      "arkenstone",
+      "iron_axe"
+     ],
+     "deck": 21,
+     "board": [
+      "balin:3/4"
+     ],
+     "location": null
+    },
+    {
+     "hp": 30,
+     "armor": 0,
+     "hope": 0,
+     "maxHope": 5,
+     "corruption": 0,
+     "fatigue": 0,
+     "hand": [
+      "bywater_archer",
+      "green_dragon",
+      "rosie"
+     ],
+     "deck": 21,
+     "board": [
+      "shire_gardener:3/3",
+      "merry:3/2",
+      "hobbit_token:2/2",
+      "hobbit_token:2/2",
+      "hobbit_token:2/2",
+      "bullroarer:4/5"
+     ],
+     "location": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "shire-vs-gondor",
+  "setup": {
+   "heroes": [
+    "sam_hero",
+    "aragorn"
+   ],
+   "decks": [
+    [
+     "hedge_warden",
+     "hedge_warden",
+     "bywater_archer",
+     "bywater_archer",
+     "lobelia",
+     "lobelia",
+     "hamfast",
+     "hamfast",
+     "rosie",
+     "rosie",
+     "maggot",
+     "maggot",
+     "old_took",
+     "bullroarer",
+     "fatty_bolger",
+     "fatty_bolger",
+     "second_breakfast",
+     "second_breakfast",
+     "pipeweed",
+     "pipeweed",
+     "hobbit_hole",
+     "bywater_battle",
+     "bywater_battle",
+     "scouring",
+     "green_dragon",
+     "brandy_hall",
+     "merry",
+     "pippin",
+     "sam",
+     "shire_gardener"
+    ],
+    [
      "gondor_soldier",
      "gondor_soldier",
      "wall_archer",
@@ -1445,75 +2236,34 @@
      "eagle"
     ]
    ],
-   "seed": 1003,
+   "seed": 1005,
    "first": 0
   },
   "actions": [
    {
+    "type": "play",
+    "uid": 18
+   },
+   {
     "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 31
    },
    {
     "type": "play",
     "uid": 61
    },
    {
-    "type": "play",
-    "uid": 36
-   },
-   {
     "type": "end"
    },
    {
     "type": "play",
-    "uid": 1
+    "uid": 10
    },
    {
     "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 51,
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 62,
-    "target": {
-     "kind": "unit",
-     "uid": 63
-    }
-   },
-   {
-    "type": "play",
-    "uid": 50,
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 13,
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "power",
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
    },
    {
     "type": "attack",
@@ -1524,19 +2274,7 @@
     }
    },
    {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 19,
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 64,
+    "type": "power",
     "target": {
      "kind": "hero",
      "player": 1
@@ -1547,7 +2285,7 @@
    },
    {
     "type": "play",
-    "uid": 37
+    "uid": 12
    },
    {
     "type": "attack",
@@ -1558,27 +2296,8 @@
     }
    },
    {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 12,
-    "target": {
-     "kind": "unit",
-     "uid": 65
-    }
-   },
-   {
     "type": "attack",
-    "attacker": 64,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 62,
+    "attacker": 63,
     "target": {
      "kind": "hero",
      "player": 1
@@ -1586,68 +2305,6 @@
    },
    {
     "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 46
-   },
-   {
-    "type": "attack",
-    "attacker": 67,
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 24
-   },
-   {
-    "type": "attack",
-    "attacker": 66,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 64,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 34,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "play",
-    "uid": 33,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 67,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
    },
    {
     "type": "power",
@@ -1661,14 +2318,18 @@
    },
    {
     "type": "play",
-    "uid": 14
+    "uid": 1
    },
    {
     "type": "play",
-    "uid": 8,
+    "uid": 8
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
     "target": {
-     "kind": "unit",
-     "uid": 64
+     "kind": "hero",
+     "player": 1
     }
    },
    {
@@ -1681,10 +2342,138 @@
    },
    {
     "type": "attack",
-    "attacker": 72,
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 39
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 14
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "unit",
+     "uid": 69
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 66,
+    "target": {
+     "kind": "unit",
+     "uid": 69
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 68,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 45
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 15
+   },
+   {
+    "type": "power"
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 46,
+    "target": {
+     "kind": "unit",
+     "uid": 64
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 74,
     "target": {
      "kind": "unit",
      "uid": 67
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 71,
+    "target": {
+     "kind": "unit",
+     "uid": 72
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 11
+   },
+   {
+    "type": "play",
+    "uid": 25
+   },
+   {
+    "type": "attack",
+    "attacker": 70,
+    "target": {
+     "kind": "unit",
+     "uid": 71
+    }
+   },
+   {
+    "type": "power"
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "hero",
+     "player": 1
     }
    },
    {
@@ -1697,7 +2486,7 @@
    },
    {
     "type": "attack",
-    "attacker": 69,
+    "attacker": 72,
     "target": {
      "kind": "hero",
      "player": 1
@@ -1705,11 +2494,96 @@
    },
    {
     "type": "attack",
-    "attacker": 64,
+    "attacker": 73,
     "target": {
      "kind": "hero",
      "player": 1
     }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 47
+   },
+   {
+    "type": "attack",
+    "attacker": 74,
+    "target": {
+     "kind": "unit",
+     "uid": 72
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 79,
+    "target": {
+     "kind": "unit",
+     "uid": 63
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 78,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 80,
+    "target": {
+     "kind": "unit",
+     "uid": 68
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "attack",
+    "attacker": 73,
+    "target": {
+     "kind": "unit",
+     "uid": 74
+    }
+   },
+   {
+    "type": "play",
+    "uid": 30
+   },
+   {
+    "type": "power"
+   },
+   {
+    "type": "attack",
+    "attacker": 75,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 76,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 77,
+    "target": {
+     "kind": "unit",
+     "uid": 79
+    }
+   },
+   {
+    "type": "play",
+    "uid": 26
    },
    {
     "type": "end"
@@ -1720,23 +2594,23 @@
    },
    {
     "type": "attack",
-    "attacker": 74,
+    "attacker": 78,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "play",
+    "uid": 50,
     "target": {
      "kind": "unit",
-     "uid": 73
+     "uid": 78
     }
    },
    {
     "type": "attack",
-    "attacker": 70,
-    "target": {
-     "kind": "unit",
-     "uid": 72
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 75,
+    "attacker": 80,
     "target": {
      "kind": "hero",
      "player": 0
@@ -1744,7 +2618,7 @@
    },
    {
     "type": "attack",
-    "attacker": 76,
+    "attacker": 83,
     "target": {
      "kind": "hero",
      "player": 0
@@ -1752,7 +2626,15 @@
    },
    {
     "type": "attack",
-    "attacker": 71,
+    "attacker": 84,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 85,
     "target": {
      "kind": "hero",
      "player": 0
@@ -1763,83 +2645,85 @@
    },
    {
     "type": "play",
-    "uid": 9
+    "uid": 5,
+    "target": {
+     "kind": "unit",
+     "uid": 78
+    }
+   },
+   {
+    "type": "power"
+   },
+   {
+    "type": "end"
    },
    {
     "type": "play",
-    "uid": 10
+    "uid": 43
    },
    {
     "type": "attack",
-    "attacker": 66,
+    "attacker": 88,
     "target": {
      "kind": "hero",
-     "player": 1
+     "player": 0
     }
    },
    {
     "type": "attack",
-    "attacker": 68,
+    "attacker": 80,
     "target": {
      "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 64,
-    "target": {
-     "kind": "hero",
-     "player": 1
+     "player": 0
     }
    }
   ],
   "expected": {
-   "winner": 0,
-   "turn": 15,
-   "active": 0,
+   "winner": 1,
+   "turn": 18,
+   "active": 1,
    "players": [
     {
-     "hp": 18,
+     "hp": 0,
      "armor": 0,
-     "hope": 2,
-     "maxHope": 8,
+     "hope": 5,
+     "maxHope": 9,
      "corruption": 0,
      "fatigue": 0,
-     "hand": [
-      "dunlending",
-      "warg_rider",
-      "crebain"
-     ],
+     "hand": [],
      "deck": 18,
      "board": [
-      "grima:3/3",
-      "uruk_crossbow:4/4",
-      "uruk_token:4/4",
-      "uruk_token:4/4",
-      "uruk_warrior:3/4",
-      "uruk_warrior:3/4"
+      "maggot:3/4",
+      "maggot_dog:2/1:rush",
+      "shire_gardener:2/3",
+      "hobbit_token:2/3",
+      "lobelia:2/2",
+      "hobbit_token:1/2"
      ],
      "location": null
     },
     {
-     "hp": -1,
+     "hp": 13,
      "armor": 0,
-     "hope": 0,
-     "maxHope": 7,
+     "hope": 4,
+     "maxHope": 9,
      "corruption": 0,
      "fatigue": 0,
      "hand": [
-      "rohirrim_charge",
-      "minas_tirith",
-      "athelas"
+      "faramir",
+      "gimli",
+      "tower_guard",
+      "ithilien_ranger",
+      "ithilien_ranger"
      ],
-     "deck": 19,
+     "deck": 17,
      "board": [
-      "wall_archer:2/1",
-      "oathbreaker:3/1:charge",
+      "theoden_card:6/8:charge,guard",
+      "rohan_rider_token:3/1:charge",
       "oathbreaker:3/2:charge",
-      "oathbreaker:3/2:charge"
+      "oathbreaker:3/2:charge",
+      "oathbreaker:3/2:charge",
+      "eomer:7/5:charge"
      ],
      "location": null
     }
@@ -1883,7 +2767,6 @@
     [
      "stone_troll",
      "stone_troll",
-     "stone_troll",
      "troll_cook",
      "troll_cook",
      "troll_cook",
@@ -1892,7 +2775,8 @@
      "warg",
      "warg",
      "warg",
-     "warg",
+     "goblin",
+     "goblin",
      "goblin",
      "goblin",
      "goblin",
@@ -2609,6 +3493,502 @@
   }
  },
  {
+  "name": "story-spiders",
+  "setup": {
+   "heroes": [
+    "bilbo",
+    "spider_queen"
+   ],
+   "decks": [
+    [
+     "bilbo_card",
+     "thorin",
+     "dwarf_token",
+     "dwarf_token",
+     "dwarf_token",
+     "erebor_guard",
+     "erebor_guard",
+     "erebor_guard",
+     "iron_hills",
+     "iron_hills",
+     "axe_throw",
+     "axe_throw",
+     "axe_throw",
+     "lembas",
+     "lembas",
+     "elven_cloak",
+     "elven_cloak",
+     "dwarf_miner",
+     "dwarf_miner",
+     "fili",
+     "fili",
+     "mithril",
+     "mithril",
+     "shire_gardener",
+     "shire_gardener",
+     "balin"
+    ],
+    [
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "mirkwood_spider",
+     "spiderling",
+     "spiderling",
+     "spiderling",
+     "spiderling",
+     "spiderling",
+     "spiderling",
+     "spider_web",
+     "spider_web",
+     "spider_web",
+     "warg",
+     "warg",
+     "warg",
+     "goblin",
+     "goblin",
+     "goblin",
+     "goblin"
+    ]
+   ],
+   "startBoard": [
+    [
+     "dwarf_token"
+    ],
+    [
+     "mirkwood_spider"
+    ]
+   ],
+   "heroHp": [
+    25,
+    28
+   ],
+   "storyId": "spiders",
+   "seed": 2003,
+   "first": 0
+  },
+  "actions": [
+   {
+    "type": "attack",
+    "attacker": 51,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "play",
+    "uid": 13,
+    "target": {
+     "kind": "unit",
+     "uid": 52
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 37
+   },
+   {
+    "type": "attack",
+    "attacker": 52,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "play",
+    "uid": 53
+   },
+   {
+    "type": "play",
+    "uid": 48
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 24
+   },
+   {
+    "type": "attack",
+    "attacker": 51,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "play",
+    "uid": 17,
+    "target": {
+     "kind": "unit",
+     "uid": 51
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 44
+   },
+   {
+    "type": "attack",
+    "attacker": 59,
+    "target": {
+     "kind": "unit",
+     "uid": 57
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 52,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 54,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 55,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 56,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 7
+   },
+   {
+    "type": "attack",
+    "attacker": 51,
+    "target": {
+     "kind": "unit",
+     "uid": 59
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 34
+   },
+   {
+    "type": "attack",
+    "attacker": 54,
+    "target": {
+     "kind": "unit",
+     "uid": 60
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 52,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 56,
+    "target": {
+     "kind": "unit",
+     "uid": 51
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 55,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 58,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 9
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 27
+   },
+   {
+    "type": "attack",
+    "attacker": 55,
+    "target": {
+     "kind": "unit",
+     "uid": 63
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 52,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 62,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 58,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 61,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 20
+   },
+   {
+    "type": "play",
+    "uid": 5
+   },
+   {
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "unit",
+     "uid": 52
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 31
+   },
+   {
+    "type": "attack",
+    "attacker": 62,
+    "target": {
+     "kind": "unit",
+     "uid": 68
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 65,
+    "target": {
+     "kind": "unit",
+     "uid": 66
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 58,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 61,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "play",
+    "uid": 42
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 21
+   },
+   {
+    "type": "play",
+    "uid": 18
+   },
+   {
+    "type": "attack",
+    "attacker": 72,
+    "target": {
+     "kind": "unit",
+     "uid": 62
+    }
+   },
+   {
+    "type": "play",
+    "uid": 16,
+    "target": {
+     "kind": "unit",
+     "uid": 71
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "attack",
+    "attacker": 65,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 70,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 58,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 61,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   }
+  ],
+  "expected": {
+   "winner": 1,
+   "turn": 12,
+   "active": 1,
+   "players": [
+    {
+     "hp": 0,
+     "armor": 0,
+     "hope": 0,
+     "maxHope": 6,
+     "corruption": 0,
+     "fatigue": 0,
+     "hand": [
+      "thorin",
+      "axe_throw"
+     ],
+     "deck": 14,
+     "board": [
+      "fili:2/2:stealth",
+      "dwarf_miner:2/2"
+     ],
+     "location": null
+    },
+    {
+     "hp": 24,
+     "armor": 0,
+     "hope": 6,
+     "maxHope": 6,
+     "corruption": 0,
+     "fatigue": 0,
+     "hand": [
+      "mirkwood_spider",
+      "spiderling",
+      "goblin"
+     ],
+     "deck": 14,
+     "board": [
+      "spiderling:1/1:poison",
+      "spiderling:1/1:poison",
+      "spiderling:1/1:poison",
+      "mirkwood_spider:2/1:poison",
+      "spiderling:1/1:poison",
+      "mirkwood_spider:2/3:poison",
+      "spiderling:1/1:poison"
+     ],
+     "location": null
+    }
+   ]
+  }
+ },
+ {
   "name": "story-smaug",
   "setup": {
    "heroes": [
@@ -2688,7 +4068,7 @@
     38
    ],
    "storyId": "smaug",
-   "seed": 2003,
+   "seed": 2004,
    "first": 0
   },
   "actions": [
@@ -2697,29 +4077,41 @@
    },
    {
     "type": "play",
+    "uid": 52
+   },
+   {
+    "type": "play",
     "uid": 54
    },
    {
     "type": "play",
-    "uid": 39
+    "uid": 50
    },
    {
     "type": "end"
    },
    {
     "type": "play",
-    "uid": 8
+    "uid": 3
    },
    {
     "type": "end"
    },
    {
     "type": "play",
-    "uid": 36
+    "uid": 40
    },
    {
     "type": "attack",
     "attacker": 55,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 56,
     "target": {
      "kind": "hero",
      "player": 0
@@ -2734,7 +4126,7 @@
    },
    {
     "type": "attack",
-    "attacker": 56,
+    "attacker": 57,
     "target": {
      "kind": "unit",
      "uid": 55
@@ -2745,14 +4137,22 @@
    },
    {
     "type": "play",
-    "uid": 29
+    "uid": 41
    },
    {
     "type": "end"
    },
    {
     "type": "play",
-    "uid": 15
+    "uid": 14
+   },
+   {
+    "type": "attack",
+    "attacker": 63,
+    "target": {
+     "kind": "unit",
+     "uid": 61
+    }
    },
    {
     "type": "attack",
@@ -2764,78 +4164,7 @@
    },
    {
     "type": "attack",
-    "attacker": 58,
-    "target": {
-     "kind": "unit",
-     "uid": 57
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 34
-   },
-   {
-    "type": "play",
-    "uid": 52
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 23
-   },
-   {
-    "type": "play",
-    "uid": 18,
-    "target": {
-     "kind": "unit",
-     "uid": 58
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 58,
-    "target": {
-     "kind": "unit",
-     "uid": 61
-    }
-   },
-   {
-    "type": "power",
-    "target": {
-     "kind": "unit",
-     "uid": 58
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 46
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 4
-   },
-   {
-    "type": "attack",
-    "attacker": 58,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 63,
+    "attacker": 57,
     "target": {
      "kind": "hero",
      "player": 1
@@ -2848,20 +4177,20 @@
     "type": "power"
    },
    {
-    "type": "play",
-    "uid": 43
-   },
-   {
     "type": "attack",
-    "attacker": 64,
+    "attacker": 56,
     "target": {
      "kind": "unit",
-     "uid": 63
+     "uid": 60
     }
    },
    {
     "type": "play",
-    "uid": 50
+    "uid": 49
+   },
+   {
+    "type": "play",
+    "uid": 51
    },
    {
     "type": "attack",
@@ -2879,11 +4208,33 @@
     "uid": 13
    },
    {
-    "type": "play",
-    "uid": 20,
+    "type": "attack",
+    "attacker": 66,
     "target": {
      "kind": "unit",
      "uid": 62
+    }
+   },
+   {
+    "type": "power",
+    "target": {
+     "kind": "unit",
+     "uid": 66
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 45
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 0
     }
    },
    {
@@ -2891,38 +4242,115 @@
     "attacker": 65,
     "target": {
      "kind": "hero",
-     "player": 1
+     "player": 0
     }
    },
    {
-    "type": "attack",
-    "attacker": 71,
-    "target": {
-     "kind": "unit",
-     "uid": 68
-    }
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 2
+   },
+   {
+    "type": "play",
+    "uid": 9
    },
    {
     "type": "attack",
     "attacker": 66,
     "target": {
-     "kind": "unit",
-     "uid": 69
+     "kind": "hero",
+     "player": 1
     }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 44
+   },
+   {
+    "type": "play",
+    "uid": 32
    },
    {
     "type": "attack",
     "attacker": 67,
     "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 64,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 65,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
+   },
+   {
+    "type": "end"
+   },
+   {
+    "type": "play",
+    "uid": 69,
+    "target": {
      "kind": "unit",
-     "uid": 70
+     "uid": 73
+    }
+   },
+   {
+    "type": "play",
+    "uid": 22,
+    "target": {
+     "kind": "unit",
+     "uid": 64
+    }
+   },
+   {
+    "type": "play",
+    "uid": 27
+   },
+   {
+    "type": "attack",
+    "attacker": 66,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 68,
+    "target": {
+     "kind": "hero",
+     "player": 1
+    }
+   },
+   {
+    "type": "attack",
+    "attacker": 70,
+    "target": {
+     "kind": "hero",
+     "player": 1
     }
    },
    {
     "type": "power",
     "target": {
      "kind": "unit",
-     "uid": 65
+     "uid": 66
     }
    },
    {
@@ -2932,12 +4360,16 @@
     "type": "power"
    },
    {
-    "type": "play",
-    "uid": 30
+    "type": "attack",
+    "attacker": 67,
+    "target": {
+     "kind": "hero",
+     "player": 0
+    }
    },
    {
     "type": "attack",
-    "attacker": 64,
+    "attacker": 71,
     "target": {
      "kind": "hero",
      "player": 0
@@ -2948,18 +4380,15 @@
     "uid": 38
    },
    {
-    "type": "end"
+    "type": "play",
+    "uid": 36
    },
    {
-    "type": "play",
-    "uid": 1
-   },
-   {
-    "type": "play",
-    "uid": 76,
+    "type": "attack",
+    "attacker": 76,
     "target": {
      "kind": "unit",
-     "uid": 73
+     "uid": 75
     }
    },
    {
@@ -2967,41 +4396,12 @@
     "attacker": 65,
     "target": {
      "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "power",
-    "target": {
-     "kind": "unit",
-     "uid": 65
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "attack",
-    "attacker": 64,
-    "target": {
-     "kind": "hero",
      "player": 0
     }
    },
    {
-    "type": "play",
-    "uid": 40
-   },
-   {
-    "type": "power"
-   },
-   {
-    "type": "play",
-    "uid": 48
-   },
-   {
     "type": "attack",
-    "attacker": 74,
+    "attacker": 72,
     "target": {
      "kind": "hero",
      "player": 0
@@ -3012,49 +4412,38 @@
     "attacker": 77,
     "target": {
      "kind": "unit",
-     "uid": 75
+     "uid": 68
     }
    },
    {
     "type": "end"
-   },
-   {
-    "type": "attack",
-    "attacker": 65,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "play",
-    "uid": 22,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
    },
    {
     "type": "play",
     "uid": 6,
     "target": {
      "kind": "unit",
-     "uid": 78
+     "uid": 70
     }
    },
    {
     "type": "attack",
-    "attacker": 79,
+    "attacker": 78,
     "target": {
      "kind": "hero",
      "player": 1
     }
    },
    {
-    "type": "power",
+    "type": "play",
+    "uid": 79
+   },
+   {
+    "type": "attack",
+    "attacker": 66,
     "target": {
-     "kind": "unit",
-     "uid": 79
+     "kind": "hero",
+     "player": 1
     }
    },
    {
@@ -3062,7 +4451,7 @@
    },
    {
     "type": "attack",
-    "attacker": 64,
+    "attacker": 67,
     "target": {
      "kind": "hero",
      "player": 0
@@ -3070,758 +4459,55 @@
    },
    {
     "type": "attack",
-    "attacker": 74,
+    "attacker": 71,
     "target": {
      "kind": "hero",
      "player": 0
     }
-   },
-   {
-    "type": "power"
-   },
-   {
-    "type": "play",
-    "uid": 35
-   },
-   {
-    "type": "attack",
-    "attacker": 81,
-    "target": {
-     "kind": "unit",
-     "uid": 65
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "attack",
-    "attacker": 79,
-    "target": {
-     "kind": "unit",
-     "uid": 64
-    }
-   },
-   {
-    "type": "play",
-    "uid": 80,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "play",
-    "uid": 19,
-    "target": {
-     "kind": "unit",
-     "uid": 82
-    }
-   },
-   {
-    "type": "play",
-    "uid": 26
-   },
-   {
-    "type": "play",
-    "uid": 14
-   },
-   {
-    "type": "attack",
-    "attacker": 83,
-    "target": {
-     "kind": "unit",
-     "uid": 74
-    }
-   },
-   {
-    "type": "power",
-    "target": {
-     "kind": "unit",
-     "uid": 83
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "power"
-   },
-   {
-    "type": "play",
-    "uid": 37
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "attack",
-    "attacker": 82,
-    "target": {
-     "kind": "unit",
-     "uid": 84
-    }
-   },
-   {
-    "type": "play",
-    "uid": 5
-   },
-   {
-    "type": "play",
-    "uid": 9
-   },
-   {
-    "type": "attack",
-    "attacker": 83,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "power",
-    "target": {
-     "kind": "unit",
-     "uid": 83
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "power"
-   },
-   {
-    "type": "play",
-    "uid": 49
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "attack",
-    "attacker": 85,
-    "target": {
-     "kind": "unit",
-     "uid": 87
-    }
-   },
-   {
-    "type": "play",
-    "uid": 17
-   },
-   {
-    "type": "attack",
-    "attacker": 88,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 86,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "power",
-    "target": {
-     "kind": "unit",
-     "uid": 85
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 33
    }
   ],
   "expected": {
    "winner": 1,
-   "turn": 24,
+   "turn": 16,
    "active": 1,
    "players": [
     {
-     "hp": 0,
+     "hp": -1,
      "armor": 0,
-     "hope": 5,
-     "maxHope": 10,
-     "corruption": 7,
+     "hope": 0,
+     "maxHope": 8,
+     "corruption": 2,
      "fatigue": 0,
-     "hand": [],
-     "deck": 11,
+     "hand": [
+      "beacons",
+      "warg",
+      "beacons"
+     ],
+     "deck": 17,
      "board": [
-      "beorn:6/6:rush,stealth",
-      "dwarf_token:2/2",
-      "eagle:3/3:charge"
+      "iron_hills:4/2:rush",
+      "gwaihir:5/5:charge",
+      "dwarf_token:2/3"
      ],
      "location": null
     },
     {
-     "hp": 12,
-     "armor": 0,
-     "hope": 7,
-     "maxHope": 10,
-     "corruption": 0,
-     "fatigue": 0,
-     "hand": [],
-     "deck": 8,
-     "board": [
-      "young_drake:3/3"
-     ],
-     "location": null
-    }
-   ]
-  }
- },
- {
-  "name": "story-weathertop",
-  "setup": {
-   "heroes": [
-    "frodo",
-    "nazgul_lord"
-   ],
-   "decks": [
-    [
-     "shire_gardener",
-     "shire_gardener",
-     "sam",
-     "merry",
-     "pippin",
-     "bill_pony",
-     "bill_pony",
-     "ithilien_ranger",
-     "ithilien_ranger",
-     "elbereth",
-     "elbereth",
-     "athelas",
-     "athelas",
-     "lembas",
-     "lembas",
-     "elven_cloak",
-     "elven_cloak",
-     "erebor_guard",
-     "erebor_guard",
-     "wall_archer",
-     "wall_archer",
-     "one_ring",
-     "faramir"
-    ],
-    [
-     "ringwraith",
-     "ringwraith",
-     "ringwraith",
-     "ringwraith",
-     "ringwraith",
-     "ringwraith",
-     "ringwraith",
-     "ringwraith",
-     "nazgul",
-     "nazgul",
-     "nazgul",
-     "morgul_blade",
-     "morgul_blade",
-     "warg",
-     "warg",
-     "warg",
-     "warg",
-     "warg",
-     "eye_of_sauron",
-     "eye_of_sauron",
-     "mordor_orc",
-     "mordor_orc",
-     "mordor_orc",
-     "mordor_orc"
-    ]
-   ],
-   "startBoard": [
-    [
-     "ithilien_ranger"
-    ],
-    [
-     "ringwraith",
-     "ringwraith"
-    ]
-   ],
-   "openingHand": [
-    [
-     "one_ring"
-    ],
-    []
-   ],
-   "heroHp": [
-    26,
-    30
-   ],
-   "storyId": "weathertop",
-   "seed": 2004,
-   "first": 0
-  },
-  "actions": [
-   {
-    "type": "play",
-    "uid": 7
-   },
-   {
-    "type": "attack",
-    "attacker": 48,
-    "target": {
-     "kind": "unit",
-     "uid": 49
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "attack",
-    "attacker": 50,
-    "target": {
-     "kind": "unit",
-     "uid": 52
-    }
-   },
-   {
-    "type": "play",
-    "uid": 51
-   },
-   {
-    "type": "play",
-    "uid": 40
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 4,
-    "target": {
-     "kind": "unit",
-     "uid": 50
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 41
-   },
-   {
-    "type": "attack",
-    "attacker": 53,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 50,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 6
-   },
-   {
-    "type": "play",
-    "uid": 2
-   },
-   {
-    "type": "attack",
-    "attacker": 54,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "play",
-    "uid": 22
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 34
-   },
-   {
-    "type": "attack",
-    "attacker": 53,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 55,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 50,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 23
-   },
-   {
-    "type": "attack",
-    "attacker": 54,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 57,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 35,
-    "target": {
-     "kind": "unit",
-     "uid": 54
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 50,
-    "target": {
-     "kind": "unit",
-     "uid": 57
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 53,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 55,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 59,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 21,
-    "target": {
-     "kind": "unit",
-     "uid": 50
-    }
-   },
-   {
-    "type": "play",
-    "uid": 10,
-    "target": {
-     "kind": "unit",
-     "uid": 59
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 60,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "play",
-    "uid": 16,
-    "target": {
-     "kind": "unit",
-     "uid": 60
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 32
-   },
-   {
-    "type": "attack",
-    "attacker": 53,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 55,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "play",
-    "uid": 39
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 13,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "play",
-    "uid": 3
-   },
-   {
-    "type": "attack",
-    "attacker": 60,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 61,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "power"
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 33
-   },
-   {
-    "type": "attack",
-    "attacker": 62,
-    "target": {
-     "kind": "unit",
-     "uid": 64
-    }
-   },
-   {
-    "type": "play",
-    "uid": 24
-   },
-   {
-    "type": "attack",
-    "attacker": 53,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 55,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 63,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 12,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "play",
-    "uid": 11,
-    "target": {
-     "kind": "unit",
-     "uid": 66
-    }
-   },
-   {
-    "type": "play",
-    "uid": 19
-   },
-   {
-    "type": "attack",
-    "attacker": 60,
-    "target": {
-     "kind": "hero",
-     "player": 1
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 61,
-    "target": {
-     "kind": "unit",
-     "uid": 62
-    }
-   },
-   {
-    "type": "end"
-   },
-   {
-    "type": "play",
-    "uid": 26
-   },
-   {
-    "type": "play",
-    "uid": 36,
-    "target": {
-     "kind": "unit",
-     "uid": 67
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 53,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 55,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 63,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "attack",
-    "attacker": 65,
-    "target": {
-     "kind": "hero",
-     "player": 0
-    }
-   },
-   {
-    "type": "end"
-   }
-  ],
-  "expected": {
-   "winner": 0,
-   "turn": 15,
-   "active": 0,
-   "players": [
-    {
-     "hp": 2,
+     "hp": 16,
      "armor": 0,
      "hope": 8,
      "maxHope": 8,
-     "corruption": 6,
-     "fatigue": 0,
-     "hand": [
-      "one_ring",
-      "pippin",
-      "erebor_guard",
-      "ithilien_ranger",
-      "shire_gardener",
-      "lembas",
-      "lembas"
-     ],
-     "deck": 3,
-     "board": [
-      "bill_pony:0/4:guard,stealth",
-      "faramir:3/4"
-     ],
-     "location": null
-    },
-    {
-     "hp": 14,
-     "armor": 0,
-     "hope": 0,
-     "maxHope": 7,
      "corruption": 0,
      "fatigue": 0,
      "hand": [
-      "eye_of_sauron"
+      "young_drake"
      ],
-     "deck": 13,
+     "deck": 12,
      "board": [
-      "warg:2/2:rush",
-      "warg:2/2:rush",
-      "warg:2/2:rush",
-      "nazgul:2/3:poison",
-      "ringwraith:3/2:poison"
+      "goblin:1/1",
+      "stone_troll:5/6",
+      "goblin_captain:3/3",
+      "goblin:1/1",
+      "warg:2/1:rush"
      ],
      "location": null
     }

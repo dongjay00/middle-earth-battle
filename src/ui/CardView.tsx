@@ -18,16 +18,16 @@ export const KW_DESC: Record<Keyword, string> = {
 };
 export const TRIBE_NAME: Record<string, string> = {
   man: '인간', elf: '요정', dwarf: '난쟁이', hobbit: '호빗', wizard: '마법사', orc: '오크', uruk: '우루크하이',
-  troll: '트롤', wraith: '망령', beast: '야수', ent: '엔트', spirit: '혼령', dragon: '용', goblin: '고블린',
+  troll: '트롤', wraith: '망령', beast: '야수', ent: '엔트', spirit: '혼령', dragon: '용', goblin: '고블린', spider: '거미',
 };
 export const TYPE_NAME = { unit: '하수인', spell: '주문', location: '지형' } as const;
 export const FACTION_NAME: Record<string, string> = {
-  gondor: '곤도르 · 로한', elves: '요정', mordor: '모르도르', isengard: '아이센가드', neutral: '중립', shadow: '어둠',
+  gondor: '곤도르 · 로한', elves: '요정', mordor: '모르도르', isengard: '아이센가드', dwarves: '에레보르', shire: '샤이어', neutral: '중립', shadow: '어둠',
 };
 
 /** Highlight keywords and numbers in rules text. */
 export function RulesText({ text }: { text: string }) {
-  const kws = ['방패벽', '돌격', '기습', '가호', '은신', '모르굴 독', '등장:', '유언:', '지형', '타락'];
+  const kws = ['방패벽', '돌격', '기습', '가호', '은신', '모르굴 독', '등장:', '유언:', '지형', '타락', '발굴'];
   const re = new RegExp(`(${kws.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
   const parts = text.split(re);
   return <>{parts.map((p, i) => (kws.includes(p) ? <b key={i}>{p}</b> : <span key={i}>{p}</span>))}</>;

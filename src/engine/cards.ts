@@ -344,9 +344,9 @@ def({ id: 'nazgul', name: '나즈굴', type: 'unit', cost: 3, attack: 2, health:
   tribe: 'wraith', keywords: ['poison'], text: '모르굴 독. 등장: 적 영웅에게 타락 +1.',
   flavor: '아홉 명의 인간 왕, 죽음을 피하려다 그림자가 되었다.',
   onPlay: (ctx) => addCorruption(ctx.s, other(ctx.me), 1) });
-def({ id: 'olog_hai', name: '올로그하이', type: 'unit', cost: 6, attack: 6, health: 7, faction: 'mordor', rarity: 'common',
+def({ id: 'olog_hai', name: '올로그하이', type: 'unit', cost: 5, attack: 6, health: 7, faction: 'mordor', rarity: 'common',
   tribe: 'troll', text: '', flavor: '햇빛도 두려워하지 않는 사우론의 트롤.' });
-def({ id: 'mumak', name: '무마킬', type: 'unit', cost: 7, attack: 6, health: 9, faction: 'mordor', rarity: 'epic',
+def({ id: 'mumak', name: '무마킬', type: 'unit', cost: 6, attack: 6, health: 9, faction: 'mordor', rarity: 'epic',
   tribe: 'beast', keywords: ['guard'], text: '방패벽. 등장: 모든 적 하수인에게 1의 피해를 줍니다.',
   flavor: '회색 산처럼 거대한 짐승이 남쪽에서 다가왔다.',
   onPlay: (ctx) => { aoe(ctx, 'quake'); foeUnits(ctx).forEach((u) => dealDamage(ctx.s, unitRef(u), 1)); } });
@@ -431,8 +431,8 @@ def({ id: 'blasting_fire', name: '오르상크의 폭약', type: 'spell', cost: 
   onPlay: (ctx) => { const u = tu(ctx); if (!u) return; const adj = adjacent(ctx, u); aoe(ctx, 'fire');
     dealDamage(ctx.s, unitRef(u), 5); adj.forEach((a) => dealDamage(ctx.s, unitRef(a), 2)); } });
 def({ id: 'forge_armor', name: '강철 단조', type: 'spell', cost: 2, faction: 'isengard', rarity: 'common',
-  text: '방어도를 4 얻습니다. 카드를 1장 뽑습니다.',
-  onPlay: (ctx) => { gainArmor(ctx.s, ctx.me, 4); draw(ctx.s, ctx.me, 1); } });
+  text: '방어도를 3 얻습니다. 카드를 1장 뽑습니다.',
+  onPlay: (ctx) => { gainArmor(ctx.s, ctx.me, 3); draw(ctx.s, ctx.me, 1); } });
 def({ id: 'breeding_pits', name: '우루크하이 번식장', type: 'spell', cost: 5, faction: 'isengard', rarity: 'rare',
   text: '3/3 우루크하이 둘을 소환합니다. 방어도를 2 얻습니다.',
   onPlay: (ctx) => { summon(ctx.s, ctx.me, 'uruk_token'); summon(ctx.s, ctx.me, 'uruk_token'); gainArmor(ctx.s, ctx.me, 2); } });

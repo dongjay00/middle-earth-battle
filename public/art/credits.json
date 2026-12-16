@@ -1044,6 +1044,439 @@
   "artist": "Ian Alexander",
   "license": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Sketch_Map_of_Middle-earth.svg",
-  "mono": false
+  "mono": false,
+  "sat": 0.347
+ },
+ "hamfast": {
+  "title": "Randolph Caldecott illustration2.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_illustration2.jpg",
+  "mono": false,
+  "sat": 0.275
+ },
+ "pipeweed": {
+  "title": "Randolph Caldecott collection-page 0461.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0461.jpg",
+  "mono": false,
+  "sat": 0.27
+ },
+ "maggot": {
+  "title": "Randolph Caldecott collection-page 0384.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0384.jpg",
+  "mono": false,
+  "sat": 0.294
+ },
+ "maggot_dog": {
+  "title": "Randolph Caldecott collection-page 0101.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0101.jpg",
+  "mono": false,
+  "sat": 0.302
+ },
+ "bywater_battle": {
+  "title": "Randolph Caldecott collection-page 0404.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0404.jpg",
+  "mono": false,
+  "sat": 0.252
+ },
+ "brandy_hall": {
+  "title": "Randolph Caldecott collection-page 0464.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0464.jpg",
+  "mono": false,
+  "sat": 0.285
+ },
+ "hobbit_hole": {
+  "title": "Randolph Caldecott collection-page 0477.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0477.jpg",
+  "mono": false,
+  "sat": 0.273
+ },
+ "hedge_warden": {
+  "title": "Randolph Caldecott collection-page 0143.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0143.jpg",
+  "mono": false,
+  "sat": 0.379
+ },
+ "fatty_bolger": {
+  "title": "Randolph Caldecott collection-page 0302.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0302.jpg",
+  "mono": false,
+  "sat": 0.233
+ },
+ "old_took": {
+  "title": "Randolph Caldecott collection-page 0490.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0490.jpg",
+  "mono": false,
+  "sat": 0.248
+ },
+ "bywater_archer": {
+  "title": "The Merry Adventures of Robin Hood, 8.png",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Merry_Adventures_of_Robin_Hood,_8.png",
+  "mono": true,
+  "sat": 0.034
+ },
+ "bullroarer": {
+  "title": "Orlando Furioso 18.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlando_Furioso_18.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "scouring": {
+  "title": "The Bible panorama, or The Holy Scriptures in picture and story (1891) (14782566664).jpg",
+  "artist": "Internet Archive Book Images",
+  "license": "No restrictions",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Bible_panorama,_or_The_Holy_Scriptures_in_picture_and_story_(1891)_(14782566664).jpg",
+  "mono": false,
+  "sat": 0.277
+ },
+ "radagast": {
+  "title": "Idylls of the King 1.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_1.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "old_willow": {
+  "title": "Idylls of the King 18 (detail).jpg",
+  "artist": "",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_18_(detail).jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "dunedain": {
+  "title": "Idylls of the King 20.jpg",
+  "artist": "",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_20.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "ent_watcher": {
+  "title": "Rip Van Winkle-140.jpg",
+  "artist": "Washington Irving and Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rip_Van_Winkle-140.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "esgaroth_bowman": {
+  "title": "The Merry Adventures of Robin Hood, 9.png",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Merry_Adventures_of_Robin_Hood,_9.png",
+  "mono": true,
+  "sat": 0.022
+ },
+ "palantir": {
+  "title": "Arthur Rackham 1909 Undine (9 of 15).jpg",
+  "artist": "Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_1909_Undine_(9_of_15).jpg",
+  "mono": false,
+  "sat": 0.287
+ },
+ "fellowship": {
+  "title": "Idylls of the King 13.jpg",
+  "artist": "",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_13.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "barrow_blade": {
+  "title": "Arthur-Pyle Queen Morgana loses Excalibur His Sheath.JPG",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Queen_Morgana_loses_Excalibur_His_Sheath.JPG",
+  "mono": true,
+  "sat": 0.006
+ },
+ "thrush": {
+  "title": "Audubon, John James ~ Golden Eagle, 1833-4.jpg",
+  "artist": "John James Audubon",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Audubon,_John_James_~_Golden_Eagle,_1833-4.jpg",
+  "mono": false,
+  "sat": 0.238
+ },
+ "mirkwood_spider": {
+  "title": "Pur 12 aracne (2).jpg",
+  "artist": "Jean Gauchard / After Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pur_12_aracne_(2).jpg",
+  "mono": true,
+  "sat": 0.083
+ },
+ "spider_web": {
+  "title": "Pur 12 aracne.jpg",
+  "artist": "Jean Gauchard / After Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Pur_12_aracne.jpg",
+  "mono": false,
+  "sat": 0.238
+ },
+ "goblin_warrior": {
+  "title": "Witch and troll by John Bauer 1909.jpg",
+  "artist": "John Bauer",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Witch_and_troll_by_John_Bauer_1909.jpg",
+  "mono": false,
+  "sat": 0.309
+ },
+ "barrow_wight_card": {
+  "title": "Paradise Lost 15.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Paradise_Lost_15.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "ch_spiders": {
+  "title": "Undine (1909) (14769231985).jpg",
+  "artist": "Internet Archive Book Images",
+  "license": "No restrictions",
+  "source": "https://commons.wikimedia.org/wiki/File:Undine_(1909)_(14769231985).jpg",
+  "mono": false,
+  "sat": 0.523
+ },
+ "ch_five_armies": {
+  "title": "Orlando Furioso 11.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlando_Furioso_11.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "ch_barrow": {
+  "title": "Caspar David Friedrich - Der einsame Baum - Google Art Project.jpg",
+  "artist": "Caspar David Friedrich",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Der_einsame_Baum_-_Google_Art_Project.jpg",
+  "mono": false,
+  "sat": 0.226
+ },
+ "ch_amon_hen": {
+  "title": "Idylls of the King 16.jpg",
+  "artist": "",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_16.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "ch_isengard": {
+  "title": "Orlando Furioso 57.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlando_Furioso_57.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "ch_shelob": {
+  "title": "Arthur Rackham 1909 Undine (2 of 15).jpg",
+  "artist": "Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_1909_Undine_(2_of_15).jpg",
+  "mono": false,
+  "sat": 0.22
+ },
+ "ch_doom": {
+  "title": "Le Pandemonium - John Martin - Musée du Louvre Peintures RF 2006 21.jpg",
+  "artist": "John Martin",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Le_Pandemonium_-_John_Martin_-_Mus%C3%A9e_du_Louvre_Peintures_RF_2006_21.jpg",
+  "mono": false,
+  "sat": 0.318
+ },
+ "green_dragon": {
+  "title": "The lasses held the stakes - illustration by Randolph Caldecott - Project Gutenberg eText 18341.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:The_lasses_held_the_stakes_-_illustration_by_Randolph_Caldecott_-_Project_Gutenberg_eText_18341.jpg",
+  "mono": false,
+  "sat": 0.246
+ },
+ "lobelia": {
+  "title": "Randolph Caldecott collection-page 0367.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0367.jpg",
+  "mono": false,
+  "sat": 0.245
+ },
+ "second_breakfast": {
+  "title": "Randolph Caldecott collection-page 0088.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0088.jpg",
+  "mono": false,
+  "sat": 0.255
+ },
+ "rosie": {
+  "title": "Randolph Caldecott collection-page 0408.jpg",
+  "artist": "Randolph Caldecott",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Randolph_Caldecott_collection-page_0408.jpg",
+  "mono": false,
+  "sat": 0.243
+ },
+ "dwarf_miner": {
+  "title": "Gustave Doré - Dante Alighieri - Inferno - Plate 22 (Canto VII - Hoarders and Wasters).jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Gustave_Dor%C3%A9_-_Dante_Alighieri_-_Inferno_-_Plate_22_(Canto_VII_-_Hoarders_and_Wasters).jpg",
+  "mono": true,
+  "sat": 0.105
+ },
+ "erebor_shield": {
+  "title": "Arthur-Pyle Herald02.JPG",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Herald02.JPG",
+  "mono": true,
+  "sat": 0.04
+ },
+ "iron_axe": {
+  "title": "Siegfried & the Twilight of the Gods-Rackham-036.jpg",
+  "artist": "Richard Wagner",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Siegfried_%26_the_Twilight_of_the_Gods-Rackham-036.jpg",
+  "mono": false,
+  "sat": 0.374
+ },
+ "blue_smith": {
+  "title": "Arthur-Pyle How Arthur drew forth ye sword.JPG",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_How_Arthur_drew_forth_ye_sword.JPG",
+  "mono": true,
+  "sat": 0.027
+ },
+ "durin_veteran": {
+  "title": "MU KPB 001 The Rhinegold & The Valkyrie - Illustrated by Artur Rackham 600 dpi - 15.jpg",
+  "artist": "Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:MU_KPB_001_The_Rhinegold_%26_The_Valkyrie_-_Illustrated_by_Artur_Rackham_600_dpi_-_15.jpg",
+  "mono": false,
+  "sat": 0.36
+ },
+ "balin": {
+  "title": "Rip Van Winkle-062.jpg",
+  "artist": "Washington Irving and Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rip_Van_Winkle-062.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "dwalin": {
+  "title": "MU KPB 002 Siegfried & the Twilight of the Gods 03.jpg",
+  "artist": "Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_03.jpg",
+  "mono": false,
+  "sat": 0.445
+ },
+ "fili": {
+  "title": "Siegfried & the Twilight of the Gods-Rackham-032.jpg",
+  "artist": "Richard Wagner",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Siegfried_%26_the_Twilight_of_the_Gods-Rackham-032.jpg",
+  "mono": false,
+  "sat": 0.205
+ },
+ "dain": {
+  "title": "Arthur Rackham 1909 Undine (8 of 15).jpg",
+  "artist": "Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_1909_Undine_(8_of_15).jpg",
+  "mono": false,
+  "sat": 0.244
+ },
+ "boar_rider": {
+  "title": "Viktor-vasnetsov-three-bogatyrs-18981-e1275175670246.jpg",
+  "artist": "Viktor Vasnetsov",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Viktor-vasnetsov-three-bogatyrs-18981-e1275175670246.jpg",
+  "mono": false,
+  "sat": 0.284
+ },
+ "roac": {
+  "title": "Dore The Raven 1884-17.jpg",
+  "artist": "Artist: Gustave Doré (initial upload by McLeod)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Dore_The_Raven_1884-17.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "arkenstone": {
+  "title": "Arthur-Pyle Excalibur the Sword.JPG",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Excalibur_the_Sword.JPG",
+  "mono": true,
+  "sat": 0.004
+ },
+ "mithril": {
+  "title": "Excalibur the Sword, Howard Pyle 1902.jpg",
+  "artist": "Howard Pyle",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Excalibur_the_Sword,_Howard_Pyle_1902.jpg",
+  "mono": true,
+  "sat": 0.054
+ },
+ "dwarf_song": {
+  "title": "Rip Van Winkle-137.jpg",
+  "artist": "Washington Irving and Arthur Rackham",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Rip_Van_Winkle-137.jpg",
+  "mono": false,
+  "sat": 0.258
+ },
+ "axe_throw": {
+  "title": "Orlando Furioso 60.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlando_Furioso_60.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "erebor_hall": {
+  "title": "Orlando Furioso 41.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlando_Furioso_41.jpg",
+  "mono": true,
+  "sat": 0
+ },
+ "deep_mines": {
+  "title": "Orlando Furioso 6.jpg",
+  "artist": "Gustave Doré",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlando_Furioso_6.jpg",
+  "mono": true,
+  "sat": 0
  }
 }

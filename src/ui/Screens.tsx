@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { DECKS, type DeckDef } from '../engine/decks';
-import { CARDS, hero, card } from '../engine/ops';
+import { CARDS, HEROES, hero, card } from '../engine/ops';
 import { CHAPTERS, type Chapter, type Line } from '../story/chapters';
-import type { Difficulty } from '../ai/ai';
 import { CardView, FACTION_NAME } from './CardView';
 import { Emblem } from './Icons';
 import { artUrl, heroArt, credits, isMono, cardArt } from './art';
@@ -14,7 +12,7 @@ import { particles } from './particles';
 // ═══════════════════════════════════════════════════════════
 //  MAIN MENU
 // ═══════════════════════════════════════════════════════════
-export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'collection' | 'credits' | 'online') => void }) {
+export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'decks' | 'collection' | 'credits' | 'online') => void }) {
   const [snd, setSnd] = useState(soundOn());
   const canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLDivElement>(null);
@@ -23,7 +21,7 @@ export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'collection' | '
     if (canvas.current) particles.attach(canvas.current);
     const iv = setInterval(() => particles.emit(800, 940, 'fire', 4, { client: false, speed: 1.5, up: 2.5, life: 160, size: 2.2, spread: 1500 }), 120);
     if (title.current) gsap.from(title.current.children, { y: 30, opacity: 0, duration: 1.2, stagger: 0.18, ease: 'power3.out' });
-    gsap.from('.menu-btn', { x: -40, opacity: 0, duration: 0.7, stagger: 0.08, delay: 0.5, ease: 'power2.out' });
+    gsap.from('.menu-btn', { y: 24, opacity: 0, duration: 0.7, stagger: 0.08, delay: 0.5, ease: 'power2.out' });
     return () => { clearInterval(iv); particles.detach(); };
   }, []);
   const item = (k: Parameters<typeof go>[0], label: string, sub: string, disabled = false) => (
@@ -45,6 +43,7 @@ export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'collection' | '
       <div className="menu-list">
         {item('story', '스토리', `『호빗』에서 『반지의 제왕』까지 · ${prog.cleared.length}/${CHAPTERS.length}장`)}
         {item('versus', '1인 대전', '컴퓨터와 겨루기')}
+        {item('decks', '덱 편집', '나만의 30장 덱 만들기')}
         {item('online', '온라인 대전', '준비 중', true)}
         {item('collection', '카드 도감', `${Object.values(CARDS).filter((c) => !c.token && !c.story).length}장의 카드`)}
         {item('credits', '그림 출처', '퍼블릭 도메인 삽화 목록')}
@@ -56,86 +55,12 @@ export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'collection' | '
 }
 
 // ═══════════════════════════════════════════════════════════
-//  VERSUS SETUP
-// ═══════════════════════════════════════════════════════════
-export function VersusSetup({ onBack, onStart }: { onBack: () => void; onStart: (mine: DeckDef, theirs: DeckDef, d: Difficulty) => void }) {
-  const [mine, setMine] = useState<DeckDef>(DECKS[0]);
-  const [foe, setFoe] = useState<DeckDef | 'random'>('random');
-  const [diff, setDiff] = useState<Difficulty>('normal');
-  const [peek, setPeek] = useState<DeckDef | null>(null);
-  return (
-    <div className="versus screen parchment-screen">
-      <ScreenHeader title="1인 대전" sub="진영을 고르고 컴퓨터와 겨루세요" onBack={onBack} />
-      <div className="vs-section-title">나의 진영</div>
-      <div className="deck-row">
-        {DECKS.map((d) => (
-          <div key={d.id} className={`deck-banner f-${d.faction} ${mine.id === d.id ? 'sel' : ''}`} onClick={() => { sfx.click(); setMine(d); }} onPointerEnter={() => sfx.hover()}>
-            <div className="db-art"><img src={heroArt(d.hero)} alt="" className={isMono(hero(d.hero).art) ? 'mono' : ''} /></div>
-            <div className="db-emblem"><Emblem faction={d.faction} size={54} /></div>
-            <div className="db-name">{d.name}</div>
-            <div className="db-hero">{hero(d.hero).name} · {FACTION_NAME[d.faction]}</div>
-            <div className="db-style">{d.style}</div>
-            <div className="db-blurb">{d.blurb}</div>
-            <button className="btn-small" onClick={(e) => { e.stopPropagation(); setPeek(d); }}>덱 보기</button>
-          </div>
-        ))}
-      </div>
-      <div className="vs-bottom">
-        <div className="vs-opt">
-          <div className="vs-section-title">상대</div>
-          <div className="seg">
-            <button className={foe === 'random' ? 'on' : ''} onClick={() => setFoe('random')}>무작위</button>
-            {DECKS.map((d) => <button key={d.id} className={foe !== 'random' && foe.id === d.id ? 'on' : ''} onClick={() => setFoe(d)}>{hero(d.hero).name}</button>)}
-          </div>
-        </div>
-        <div className="vs-opt">
-          <div className="vs-section-title">난이도</div>
-          <div className="seg">
-            {(['easy', 'normal', 'hard'] as Difficulty[]).map((d) => (
-              <button key={d} className={diff === d ? 'on' : ''} onClick={() => setDiff(d)}>{d === 'easy' ? '쉬움' : d === 'normal' ? '보통' : '어려움'}</button>
-            ))}
-          </div>
-        </div>
-        <button className="btn-primary big" onClick={() => {
-          sfx.horn();
-          const t = foe === 'random' ? DECKS[Math.floor(Math.random() * DECKS.length)] : foe;
-          onStart(mine, t, diff);
-        }}>전투 시작</button>
-      </div>
-      {peek && <DeckPeek deck={peek} onClose={() => setPeek(null)} />}
-    </div>
-  );
-}
-
-function DeckPeek({ deck, onClose }: { deck: DeckDef; onClose: () => void }) {
-  const counts = useMemo(() => {
-    const m = new Map<string, number>();
-    deck.cards.forEach((c) => m.set(c, (m.get(c) ?? 0) + 1));
-    return [...m.entries()].sort((a, b) => card(a[0]).cost - card(b[0]).cost);
-  }, [deck]);
-  return (
-    <div className="modal" onClick={onClose}>
-      <div className="modal-box deck-peek" onClick={(e) => e.stopPropagation()}>
-        <div className="dp-title">{deck.name} <small>{hero(deck.hero).name} · 30장</small></div>
-        <div className="dp-grid">
-          {counts.map(([id, n]) => (
-            <div key={id} className="dp-card"><CardView cardId={id} />{n > 1 && <span className="dp-n">×{n}</span>}</div>
-          ))}
-        </div>
-        <button className="btn-primary" onClick={onClose}>닫기</button>
-      </div>
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════
 //  STORY MAP
 // ═══════════════════════════════════════════════════════════
 export function StoryMap({ onBack, onPick }: { onBack: () => void; onPick: (c: Chapter) => void }) {
   const prog = loadProgress();
   const [sel, setSel] = useState<Chapter | null>(null);
   const unlocked = (i: number) => i === 0 || prog.cleared.includes(CHAPTERS[i - 1].id);
-  useEffect(() => { gsap.from('.map-node', { scale: 0, opacity: 0, duration: 0.5, stagger: 0.07, ease: 'back.out(2)', delay: 0.2 }); }, []);
   const xy = (c: Chapter) => `${c.map.x * 16} ${c.map.y * 9}`;
   const legs: { d: string; done: boolean }[] = [];
   CHAPTERS.forEach((c, i) => {
@@ -152,7 +77,7 @@ export function StoryMap({ onBack, onPick }: { onBack: () => void; onPick: (c: C
         const open = unlocked(i);
         return (
           <div key={c.id} className={`map-node ${done ? 'done' : ''} ${open ? 'open' : 'locked'} ${sel?.id === c.id ? 'sel' : ''}`}
-            style={{ left: `${c.map.x}%`, top: `${c.map.y}%` }}
+            style={{ left: `${c.map.x}%`, top: `${c.map.y}%`, animationDelay: `${0.15 + i * 0.05}s` }}
             onClick={() => { if (open) { sfx.page(); setSel(c); } }} onPointerEnter={() => open && sfx.hover()}>
             <div className="mn-seal">{done ? '✓' : open ? c.num : '🔒'}</div>
             <div className="mn-label">{c.title}</div>
@@ -221,7 +146,7 @@ export function Dialogue({ lines, bg, title, onDone }: { lines: Line[]; bg: stri
     </div>
   );
 }
-const portraitUrl = (key: string) => (key.startsWith('hero_') ? artUrl(key) : CARDS[key] ? cardArt(key) : artUrl(key));
+const portraitUrl = (key: string) => (key.startsWith('hero_') && HEROES[key.slice(5)] ? artUrl(HEROES[key.slice(5)].art) : CARDS[key] ? cardArt(key) : artUrl(key));
 
 // ═══════════════════════════════════════════════════════════
 //  COLLECTION
@@ -229,14 +154,14 @@ const portraitUrl = (key: string) => (key.startsWith('hero_') ? artUrl(key) : CA
 export function Collection({ onBack }: { onBack: () => void }) {
   const [f, setF] = useState<string>('all');
   const [big, setBig] = useState<string | null>(null);
-  const all = Object.values(CARDS).filter((c) => !c.story && (!c.token || ['one_ring', 'black_arrow', 'white_gandalf'].includes(c.id)))
+  const all = Object.values(CARDS).filter((c) => !c.story && (!c.token || ['one_ring', 'black_arrow', 'white_gandalf', 'kili'].includes(c.id)))
     .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
   const list = f === 'all' ? all : all.filter((c) => c.faction === f);
   return (
     <div className="collection screen parchment-screen">
       <ScreenHeader title="카드 도감" sub={`${list.length}장`} onBack={onBack} />
       <div className="seg coll-tabs">
-        {['all', 'gondor', 'elves', 'mordor', 'isengard', 'neutral'].map((k) => (
+        {['all', 'gondor', 'elves', 'mordor', 'isengard', 'dwarves', 'shire', 'neutral'].map((k) => (
           <button key={k} className={f === k ? 'on' : ''} onClick={() => { sfx.click(); setF(k); }}>{k === 'all' ? '전체' : FACTION_NAME[k]}</button>
         ))}
       </div>

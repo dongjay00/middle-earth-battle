@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Stage } from './Stage';
 import { SvgDefs } from './CardFrame';
 import Battle from './Battle';
-import { MainMenu, VersusSetup, StoryMap, Dialogue, Collection, Credits } from './Screens';
+import { MainMenu, StoryMap, Dialogue, Collection, Credits } from './Screens';
+import { VersusSetup, DeckBuilder, type VersusChoice } from './Versus';
 import type { Chapter } from '../story/chapters';
-import type { DeckDef } from '../engine/decks';
 import type { Difficulty } from '../ai/ai';
 import type { Setup } from '../engine/engine';
 import { loadCredits } from './art';
@@ -14,6 +14,7 @@ import { sfx, setMood } from './sound';
 type Screen =
   | { k: 'menu' }
   | { k: 'versus' }
+  | { k: 'decks' }
   | { k: 'story' }
   | { k: 'collection' }
   | { k: 'credits' }
@@ -35,9 +36,12 @@ export default function App() {
   }, [screen.k, ready]); // eslint-disable-line
   if (!ready) return <Stage><div className="loading">가운데땅으로 가는 길…</div></Stage>;
 
-  const startVersus = (mine: DeckDef, theirs: DeckDef, diff: Difficulty) => {
-    setScreen({ k: 'battle', diff, key: Date.now(), setup: { heroes: [mine.hero, theirs.hero], decks: [mine.cards, theirs.cards], first: Math.random() < 0.5 ? 0 : 1 } });
+  const startVersus = (c: VersusChoice) => {
+    const first = c.first === 'random' ? (Math.random() < 0.5 ? 0 : 1) : c.first;
+    setScreen({ k: 'battle', diff: c.difficulty, key: Date.now(),
+      setup: { heroes: [c.me.hero, c.foe.hero], decks: [c.me.cards, c.foe.cards], first, heroHp: [c.hp, c.hp] } });
   };
+
   const startChapter = (ch: Chapter) => {
     setScreen({ k: 'battle', diff: ch.ai, ch, key: Date.now(), setup: { ...ch.setup, storyId: ch.id, first: 0 } });
   };
@@ -50,7 +54,8 @@ export default function App() {
         setScreen({ k } as Screen);
       }} />;
       break;
-    case 'versus': body = <VersusSetup onBack={() => setScreen({ k: 'menu' })} onStart={startVersus} />; break;
+    case 'versus': body = <VersusSetup onBack={() => setScreen({ k: 'menu' })} onStart={startVersus} onDecks={() => setScreen({ k: 'decks' })} />; break;
+    case 'decks': body = <DeckBuilder onBack={() => setScreen({ k: 'versus' })} />; break;
     case 'collection': body = <Collection onBack={() => setScreen({ k: 'menu' })} />; break;
     case 'credits': body = <Credits onBack={() => setScreen({ k: 'menu' })} />; break;
     case 'story': body = <StoryMap onBack={() => setScreen({ k: 'menu' })} onPick={(ch) => setScreen({ k: 'intro', ch })} />; break;
