@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
-import type { Action, GameState, PlayerId, Ref, StampedEvent, Unit, Keyword } from '../engine/types';
+import type { Action, GameState, PlayerId, Ref, StampedEvent, Unit, Keyword, Faction } from '../engine/types';
 import {
   applyAction, canPlay, canAttack, attackTargets, validTargets, canUsePower, costOf, needsTarget, sameRef, createGame, STORY_RULES,
 } from '../engine/engine';
@@ -10,7 +10,7 @@ import { chooseAction, type Difficulty } from '../ai/ai';
 import { CardView, CardBack, KW_NAME, KW_DESC, RulesText } from './CardView';
 import { HopeGem, Emblem } from './Icons';
 import { cardArt, heroArt, cardArtKey, isMono, preload } from './art';
-import { TokenFrame, TOKEN } from './CardFrame';
+import { TokenFrame, TOKEN, HeroFrame, PowerFrame, LocationFrame } from './CardFrame';
 import { particles, type FxStyle } from './particles';
 import { sfx } from './sound';
 import { useStage } from './Stage';
@@ -20,7 +20,7 @@ export interface BattleProps {
   difficulty: Difficulty;
   title?: string;
   goal?: string;
-  onEnd: (result: 'win' | 'lose' | 'quit') => void;
+  onEnd: (result: 'win' | 'lose' | 'quit' | 'retry') => void;
 }
 
 type Mode =
@@ -51,12 +51,14 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   const [ptr, setPtr] = useState({ x: 0, y: 0 });
   const [banner, setBanner] = useState<{ text: string; sub?: string; kind: string } | null>(null);
   const [showcase, setShowcase] = useState<{ cardId: string; side: PlayerId } | null>(null);
-  const [preview, setPreview] = useState<{ cardId?: string; unit?: Unit; heroP?: PlayerId; locP?: PlayerId } | null>(null);
+  const [preview, setPreview] = useState<{ cardId?: string; unit?: Unit; heroP?: PlayerId; locP?: PlayerId; hand?: boolean } | null>(null);
   const [over, setOver] = useState<null | 'win' | 'lose' | 'draw'>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [askQuit, setAskQuit] = useState(false);
   const [deal, setDeal] = useState<{ uid: number; cardId: string }[] | null>(null);
   const [hideHand, setHideHand] = useState<Set<number>>(new Set());
+  const [cast, setCast] = useState<string | null>(null);
+  const [history, setHistory] = useState<{ key: number; cardId: string; player: PlayerId }[]>([]);
   const [insertAt, setInsertAt] = useState<number | null>(null);
   const [hoverTarget, setHoverTarget] = useState<string | null>(null);
   const fxLayer = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
     [...setup.decks[0], ...setup.decks[1]].forEach((id) => keys.add(cardArtKey(id)));
     setup.heroes.forEach((h) => keys.add(hero(h).art));
     preload([...keys]).then(() => { if (alive.current) pump(); });
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cancel(); if (e.key === ' ' || e.key === 'Enter') { /* noop */ } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cancel(); if (e.key === ' ' && !e.repeat) { e.preventDefault(); endTurnRef.current(); } };
     addEventListener('keydown', onKey);
     return () => { alive.current = false; particles.detach(); removeEventListener('keydown', onKey); };
   }, []); // eslint-disable-line
@@ -224,15 +226,25 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
       }
       case 'play': {
         const c = card(ev.cardId);
+        setHistory((h) => [...h, { key: ev.uid, cardId: ev.cardId, player: ev.player }].slice(-8));
         if (ev.player === foe) {
           setShowcase({ cardId: ev.cardId, side: foe });
           sfx.page();
           await wait(1150);
           setShowcase(null);
+        } else if (c.type !== 'unit') {
+          // my spell / location: the card rises to the centre, flares and dissolves
+          setCast(ev.cardId);
+          sfx.spell();
+          await wait(620);
+          const cc = center(document.querySelector('.cast-card'));
+          particles.emit(cc.x, cc.y, c.type === 'location' ? 'gold' : 'light', 70, { speed: 7, spread: 60 });
+          await wait(260);
+          setCast(null);
         }
         commit();
-        if (c.type === 'spell') { sfx.spell(); await wait(150); }
-        else if (c.type === 'location') { sfx.spell(); emitAt(`loc${ev.player}`, 'gold', 40); await wait(300); }
+        if (c.type === 'spell') { if (ev.player === foe) sfx.spell(); await wait(120); }
+        else if (c.type === 'location') { emitAt(`loc${ev.player}`, 'gold', 40); await wait(300); }
         else sfx.play();
         break;
       }
@@ -372,9 +384,24 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
       case 'fatigue': { commit(); floatText(`h${ev.player}`, `탈진 ${ev.amount}`, 'info'); await wait(350); break; }
       case 'gameover': {
         commit();
-        await wait(700);
         const w = ev.winner;
         const res = w === 'draw' ? 'draw' : w === me ? 'win' : 'lose';
+        const fallen = w === 'draw' ? [me, foe] : [w === me ? foe : me];
+        await wait(300);
+        for (const p of fallen) {
+          const h = el(`h${p}`);
+          if (!h) continue;
+          h.classList.add('breaking');
+          shake(12);
+          sfx.bigHit();
+          await wait(650);
+          const c = center(h);
+          particles.emit(c.x, c.y, 'ash', 120, { speed: 6, size: 5, life: 90, spread: 80 });
+          particles.emit(c.x, c.y, p === me ? 'shadow' : 'fire', 60, { speed: 8 });
+          sfx.death();
+          gsap.to(h, { scale: 0.85, opacity: 0, filter: 'grayscale(1) brightness(.4)', duration: 0.7, ease: 'power2.in' });
+        }
+        await wait(800);
         if (res === 'win') { sfx.victory(); const c = center(el('h1')); for (let i = 0; i < 4; i++) setTimeout(() => particles.emit(c.x, c.y, 'gold', 80, { speed: 9 }), i * 220); }
         else sfx.defeat();
         setOver(res);
@@ -621,12 +648,14 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
     }
   };
 
+  const endTurnRef = useRef<() => void>(() => {});
   const endTurn = () => {
     if (!myTurn) return;
     sfx.click();
     cancel();
     dispatch({ type: 'end' });
   };
+  endTurnRef.current = endTurn;
 
   // ── derived view data ─────────────────────────────────────
   const V = view;
@@ -642,7 +671,8 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   return (
     <div className="battle" onPointerMove={onMove} onPointerUp={onUp} onContextMenu={(e) => { e.preventDefault(); cancel(); }}>
       <div className="battle-shake" ref={shakeRef}>
-        <BattleBackground />
+        <BattleBackground factions={[hero(V.players[me].hero.heroId).faction, hero(V.players[foe].hero.heroId).faction]} />
+        <History items={history} onHover={setPreview} />
 
         {/* ── top-left: menu & objective ── */}
         <div className="hud-tl">
@@ -674,8 +704,8 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
         <LocationSlot p={me} st={V} onHover={setPreview} />
 
         {/* ── decks ── */}
-        <div className="deck-pile foe" data-ref={`deck${foe}`}><CardBack /><span className="deck-count">{P[foe].deck.length}</span></div>
-        <div className="deck-pile me" data-ref={`deck${me}`}><CardBack /><span className="deck-count">{P[me].deck.length}</span></div>
+        <DeckPile p={foe} count={P[foe].deck.length} />
+        <DeckPile p={me} count={P[me].deck.length} />
 
         {/* ── hope ── */}
         <HopeBar p={foe} st={V} />
@@ -723,7 +753,14 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
                 className={`hand-slot ${hideHand.has(h.uid) ? 'dealt-hidden' : ''} ${playable ? 'playable' : ''} ${hidden ? 'ghosted' : ''} ${mode.k === 'held' && mode.uid === h.uid ? 'held' : ''}`}
                 style={{ '--x': `${off * spread}px`, '--r': `${off * 3.2}deg`, '--y': `${Math.abs(off) * Math.abs(off) * 3.2}px`, zIndex: 10 + i } as React.CSSProperties}
                 onPointerDown={(e) => onCardDown(e, h.uid)}
-                onPointerEnter={() => sfx.hover()}
+                onPointerEnter={() => { sfx.hover(); if (mode.k === 'idle') setPreview({ cardId: h.cardId, hand: true }); }}
+                onPointerLeave={(e) => { setPreview(null); const c = (e.currentTarget as HTMLElement).querySelector('.card') as HTMLElement | null; if (c) { c.style.removeProperty('--tx'); c.style.removeProperty('--ty'); } }}
+                onPointerMove={(e) => {
+                  const c = (e.currentTarget as HTMLElement).querySelector('.card') as HTMLElement | null; if (!c || mode.k !== 'idle') return;
+                  const r = c.getBoundingClientRect();
+                  c.style.setProperty('--tx', `${(((e.clientX - r.left) / r.width) - 0.5) * 18}deg`);
+                  c.style.setProperty('--ty', `${(0.5 - ((e.clientY - r.top) / r.height)) * 14}deg`);
+                }}
               >
                 <CardView cardId={h.cardId} cost={costOf(V, me, h.uid)} />
               </div>
@@ -772,6 +809,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
           </div>
         )}
 
+        {cast && <div className="cast-card"><CardView cardId={cast} big /></div>}
         {banner && (
           <div className={`banner ${banner.kind}`}>
             <div className="banner-text">{banner.text}</div>
@@ -799,7 +837,10 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
               <div className="go-sub">
                 {over === 'win' ? (rules?.surviveWinText && V.players[foe].hero.hp > 0 ? rules.surviveWinText : '어둠이 물러갔습니다.') : over === 'lose' ? '그림자가 땅을 덮었습니다…' : '양쪽 모두 쓰러졌습니다.'}
               </div>
-              <button className="btn-primary" onClick={() => onEnd(over === 'win' ? 'win' : 'lose')}>계속</button>
+              <div className="go-btns">
+                {over !== 'win' && <button className="btn-ghost" onClick={() => onEnd('retry')}>다시 도전</button>}
+                <button className="btn-primary" onClick={() => onEnd(over === 'win' ? 'win' : 'lose')}>계속</button>
+              </div>
             </div>
           </div>
         )}
@@ -813,24 +854,33 @@ function FragmentWithGap({ gap, children }: { gap: boolean; children: React.Reac
 }
 
 // ═══════════════════════════════════════════════════════════
-function BattleBackground() {
+function BattleBackground({ factions }: { factions: [Faction, Faction] }) {
+  const corner = 'M0 34V8Q0 0 8 0H34L28 6H10Q6 6 6 10V28Z';
   return (
     <div className="battle-bg">
       <div className="table-wood" />
-      <div className="table-parchment">
-        <svg className="map-lines" viewBox="0 0 1280 560" preserveAspectRatio="none">
-          <g fill="none" stroke="#6b4d2a" strokeWidth="1.2" opacity=".18">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <path key={i} d={`M0 ${40 + i * 60} C 220 ${10 + i * 62}, 420 ${80 + i * 58}, 640 ${40 + i * 60} S 1060 ${i * 61}, 1280 ${50 + i * 59}`} />
-            ))}
+      <div className="table-mat">
+        <div className="mat-half foe"><Emblem faction={factions[1]} size={230} /></div>
+        <div className="mat-half me"><Emblem faction={factions[0]} size={230} /></div>
+        <svg className="mat-ornament" viewBox="0 0 1340 420" preserveAspectRatio="none">
+          <g fill="none" stroke="#5a3a14">
+            <rect x="14" y="14" width="1312" height="392" rx="16" strokeWidth="1.4" opacity=".55" />
+            <rect x="22" y="22" width="1296" height="376" rx="12" strokeWidth=".7" strokeDasharray="2 5" opacity=".45" />
+            <path d="M70 210H600M740 210H1270" strokeWidth="1.2" opacity=".5" />
+            <path d="M70 205H600M740 215H1270" strokeWidth=".5" opacity=".35" />
           </g>
-          <g opacity=".25" stroke="#5a3d1e" fill="none" strokeWidth="1.5">
-            <circle cx="640" cy="280" r="120" strokeDasharray="4 6" />
-            <circle cx="640" cy="280" r="170" strokeDasharray="1 7" />
-            <path d="M640 80v400M440 280h400M500 140l280 280M780 140L500 420" strokeDasharray="2 8" />
+          <g transform="translate(670 210)" fill="none" stroke="#5a3a14" opacity=".55">
+            <circle r="46" strokeWidth="1.2" /><circle r="38" strokeWidth=".6" strokeDasharray="1.5 3.5" />
+            <path d="M0 -60L8 -8L60 0L8 8L0 60L-8 8L-60 0L-8 -8Z" fill="#5a3a1422" strokeWidth="1" />
+            <path d="M-34 -34L34 34M34 -34L-34 34" strokeWidth=".5" strokeDasharray="2 4" />
           </g>
         </svg>
-        <div className="center-rule"><span>✦</span></div>
+        {[[0, 0, 1, 1], [1, 0, -1, 1], [0, 1, 1, -1], [1, 1, -1, -1]].map(([x, y, sx, sy], i) => (
+          <svg key={i} className="mat-corner" viewBox="0 0 34 34" style={{ [x ? 'right' : 'left']: -6, [y ? 'bottom' : 'top']: -6, transform: `scale(${sx}, ${sy})` } as React.CSSProperties}>
+            <path d={corner} fill="url(#mt-legend)" stroke="#1a1008" strokeWidth="1" />
+            <circle cx="9" cy="9" r="2.4" fill="#2a1606" />
+          </svg>
+        ))}
       </div>
     </div>
   );
@@ -840,11 +890,10 @@ function HeroView({ p, st, targetable, aimed, onHover }: { p: PlayerId; st: Game
   const pl = st.players[p];
   const h = hero(pl.hero.heroId);
   const corr = Math.min(pl.corruption, CORRUPTION_MAX) / CORRUPTION_MAX;
-  const R = 86, C = 2 * Math.PI * R;
-  const hurt = pl.hero.hp < pl.hero.maxHp;
+  const R = 90, C = 2 * Math.PI * R;
   return (
     <div
-      className={`hero-wrap ${p === 0 ? 'me' : 'foe'} ${targetable ? 'targetable' : ''} ${aimed ? 'aimed' : ''} ${st.active === p ? 'active' : ''}`}
+      className={`hero-wrap ${p === 0 ? 'me' : 'foe'} ${targetable ? 'targetable' : ''} ${aimed ? 'aimed' : ''} ${st.active === p ? 'active' : ''} ${pl.hero.hp <= 0 ? 'fallen' : ''}`}
       data-ref={`h${p}`}
       onPointerEnter={() => onHover({ heroP: p })}
       onPointerLeave={() => onHover(null)}
@@ -856,13 +905,10 @@ function HeroView({ p, st, targetable, aimed, onHover }: { p: PlayerId; st: Game
       <div className="hero-medal">
         <img src={heroArt(pl.hero.heroId)} alt="" draggable={false} className={isMono(h.art) ? 'mono' : ''} />
         <div className="medal-vignette" />
+        <svg className="hero-cracks" viewBox="0 0 132 132"><path d="M66 0L60 34L74 52L58 80L70 104L62 132M60 34L30 26M74 52L110 44M58 80L22 92M70 104L104 116" /></svg>
       </div>
-      <div className="hero-plate">
-        <span className="hp-name">{h.name}</span>
-      </div>
-      <div className={`hero-hp ${hurt ? 'hurt' : ''}`}><span>{pl.hero.hp}</span></div>
-      {pl.hero.armor > 0 && <div className="hero-armor"><span>{pl.hero.armor}</span></div>}
-      {pl.corruption > 0 && <div className="corr-num" title="타락">◉ {pl.corruption}</div>}
+      <HeroFrame faction={h.faction} name={h.name} hp={pl.hero.hp} maxHp={pl.hero.maxHp} armor={pl.hero.armor} side={p === 0 ? 'me' : 'foe'} />
+      {pl.corruption > 0 && <div className="corr-num" title="타락">타락 {pl.corruption}/{CORRUPTION_MAX}</div>}
     </div>
   );
 }
@@ -878,24 +924,33 @@ function PowerButton({ p, st, usable, onDown, onHover }: { p: PlayerId; st: Game
       onPointerEnter={() => onHover({ heroP: p })}
       onPointerLeave={() => onHover(null)}
     >
-      <div className="power-face"><Emblem faction={h.faction} size={40} /></div>
-      <div className="power-cost">{h.power.cost}</div>
+      <div className="power-coin">
+        <div className="power-face front"><Emblem faction={h.faction} size={34} /></div>
+        <div className="power-face back"><span>사용함</span></div>
+      </div>
+      <PowerFrame faction={h.faction} cost={h.power.cost} name={h.power.name} />
     </div>
   );
 }
 
 function LocationSlot({ p, st, onHover }: { p: PlayerId; st: GameState; onHover: (v: any) => void }) {
   const loc = st.players[p].location;
+  const def = loc ? card(loc.cardId) : null;
   return (
     <div className={`loc-slot ${p === 0 ? 'me' : 'foe'} ${loc ? 'has' : ''}`} data-ref={`loc${p}`}
       onPointerEnter={() => loc && onHover({ cardId: loc.cardId, locP: p })} onPointerLeave={() => onHover(null)}>
-      {loc ? (
+      {loc && def ? (
         <>
-          <img src={cardArt(loc.cardId)} alt="" draggable={false} className={isMono(cardArtKey(loc.cardId)) ? 'mono' : ''} />
-          <div className="loc-name">{card(loc.cardId).name}</div>
-          <div className="loc-turns">{loc.turnsLeft}</div>
+          <div className="loc-art"><img src={cardArt(loc.cardId)} alt="" draggable={false} className={isMono(cardArtKey(loc.cardId)) ? 'mono' : ''} /></div>
+          <LocationFrame faction={def.faction} turns={loc.turnsLeft} />
+          <div className="loc-name">{def.name}</div>
         </>
-      ) : <span className="loc-empty">지형</span>}
+      ) : (
+        <svg className="loc-empty" viewBox="0 0 96 116">
+          <path d="M48 8C71 8 88 29 88 58C88 87 71 108 48 108C25 108 8 87 8 58C8 29 25 8 48 8Z" fill="#00000022" stroke="#c9a24a55" strokeWidth="1.4" strokeDasharray="3 4" />
+          <text x="48" y="62" textAnchor="middle">지형</text>
+        </svg>
+      )}
     </div>
   );
 }
@@ -904,12 +959,38 @@ function HopeBar({ p, st }: { p: PlayerId; st: GameState }) {
   const pl = st.players[p];
   return (
     <div className={`hope-bar ${p === 0 ? 'me' : 'foe'}`}>
-      <span className="hope-num">{pl.hope}<small>/{pl.maxHope}</small></span>
-      <div className="gems">
+      <div className="hope-medal"><span>{pl.hope}</span><small>/{pl.maxHope}</small></div>
+      <div className="hope-tray">
         {Array.from({ length: 10 }).map((_, i) => (
-          <span key={i} className={i < pl.maxHope ? 'slot on' : 'slot'}><HopeGem filled={i < pl.hope} size={p === 0 ? 24 : 18} /></span>
+          <span key={i} className={`slot ${i < pl.maxHope ? 'open' : ''} ${i < pl.hope ? 'lit' : ''}`} style={{ transitionDelay: `${i * 35}ms` }}>
+            <HopeGem filled={i < pl.hope} size={p === 0 ? 24 : 18} />
+          </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+function DeckPile({ p, count }: { p: PlayerId; count: number }) {
+  const layers = count === 0 ? 0 : Math.min(5, Math.ceil(count / 6));
+  return (
+    <div className={`deck-pile ${p === 0 ? 'me' : 'foe'} ${count === 0 ? 'empty' : ''}`} data-ref={`deck${p}`} title={`덱 ${count}장`}>
+      {Array.from({ length: layers }).map((_, i) => (
+        <div key={i} className="deck-layer" style={{ transform: `translate(${(layers - 1 - i) * 2.2}px, ${(layers - 1 - i) * 2.2}px)` }}><CardBack /></div>
+      ))}
+      <span className="deck-count">{count}</span>
+    </div>
+  );
+}
+
+function History({ items, onHover }: { items: { key: number; cardId: string; player: PlayerId }[]; onHover: (v: any) => void }) {
+  return (
+    <div className="history">
+      {items.map((it) => (
+        <div key={it.key} className={`hist-item p${it.player}`} onPointerEnter={() => onHover({ cardId: it.cardId, locP: it.player })} onPointerLeave={() => onHover(null)}>
+          <img src={cardArt(it.cardId)} alt="" draggable={false} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -953,7 +1034,7 @@ function UnitView({ u, ready, targetable, aimed, attacking, onDown, onHover }: {
   );
 }
 
-function Preview({ pv, st }: { pv: { cardId?: string; unit?: Unit; heroP?: PlayerId; locP?: PlayerId }; st: GameState }) {
+function Preview({ pv, st }: { pv: { cardId?: string; unit?: Unit; heroP?: PlayerId; locP?: PlayerId; hand?: boolean }; st: GameState }) {
   if (pv.heroP !== undefined) {
     const pl = st.players[pv.heroP];
     const h = hero(pl.hero.heroId);
@@ -972,7 +1053,7 @@ function Preview({ pv, st }: { pv: { cardId?: string; unit?: Unit; heroP?: Playe
   const kws = (pv.unit ? pv.unit.keywords : def.keywords ?? []) as Keyword[];
   const side = pv.unit ? pv.unit.owner : pv.locP ?? 0;
   return (
-    <div className={`preview side-${side}`}>
+    <div className={`preview side-${side} ${pv.hand ? 'from-hand' : ''}`}>
       <CardView cardId={pv.cardId} big />
       {kws.length > 0 && (
         <div className="kw-list">

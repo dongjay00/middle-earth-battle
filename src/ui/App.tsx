@@ -70,6 +70,7 @@ export default function App() {
           title={ch ? `제${ch.num}장 · ${ch.title}` : undefined}
           goal={ch?.goal}
           onEnd={(r) => {
+            if (r === 'retry') { recordResult(false); setScreen({ ...screen, key: Date.now() }); return; }
             if (r !== 'quit') recordResult(r === 'win');
             if (ch) {
               if (r === 'win') { markCleared(ch.id); setScreen({ k: 'outro', ch }); }

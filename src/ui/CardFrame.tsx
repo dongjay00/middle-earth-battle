@@ -239,3 +239,97 @@ export function TokenFrame({ faction, rarity, guard, atk, hp, atkCls, hpCls }: {
     </svg>
   );
 }
+
+// ═══════════════════════════════════════════════════════════
+//  Battlefield furniture: hero portrait, hero power, location, card back
+// ═══════════════════════════════════════════════════════════
+const ringStuds = (n: number, r: number, cx: number, cy: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
+  });
+
+/** Ornate ring around a hero portrait (170×170 box, portrait r≈66). */
+export function HeroFrame({ faction, name, hp, maxHp, armor, side }: {
+  faction: Faction; name: string; hp: number; maxHp: number; armor: number; side: 'me' | 'foe';
+}) {
+  const metal = `url(#${metalId(faction)})`;
+  const ink = '#1a1008';
+  return (
+    <svg className="hero-frame" viewBox="0 0 170 170" overflow="visible">
+      <circle cx="85" cy="85" r="74" fill="none" stroke={ink} strokeWidth="15" />
+      <circle cx="85" cy="85" r="74" fill="none" stroke={metal} strokeWidth="12" />
+      <circle cx="85" cy="85" r="80" fill="none" stroke={ink} strokeWidth="1.2" />
+      <circle cx="85" cy="85" r="68" fill="none" stroke={ink} strokeWidth="1.4" />
+      <circle cx="85" cy="85" r="74" fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth=".8" strokeDasharray="1 5" />
+      {ringStuds(12, 74, 85, 85).map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 3.4 : 2.2} fill={metal} stroke={ink} strokeWidth=".8" />
+      ))}
+      {/* crest */}
+      {side === 'foe' && <g transform="translate(85 9)">
+        <path d="M-16 6L0 -10L16 6L0 14Z" fill={metal} stroke={ink} strokeWidth="1.2" />
+        <path d="M-9 4L0 -5L9 4L0 9Z" fill={`url(#en-${faction})`} stroke={ink} strokeWidth=".8" />
+      </g>}
+      {/* name ribbon */}
+      <g transform={`translate(85 ${side === 'me' ? 10 : 160})`}>
+        <path d="M-74 -9L-62 -12V12L-74 9L-69 0Z" fill={`url(#en-${faction})`} stroke={ink} strokeWidth="1" />
+        <path d="M74 -9L62 -12V12L74 9L69 0Z" fill={`url(#en-${faction})`} stroke={ink} strokeWidth="1" />
+        <path d="M-74 -9L-62 -12V12L-74 9L-69 0Z M74 -9L62 -12V12L74 9L69 0Z" fill="#000" opacity=".35" />
+        <path d="M-64 -12Q0 -18 64 -12V10Q0 4 -64 10Z" fill={`url(#en-${faction})`} stroke={ink} strokeWidth="1.2" />
+        <path d="M-62 -9.5Q0 -15.5 62 -9.5" fill="none" stroke={metal} strokeWidth="1" />
+        <path d="M-62 7.5Q0 1.5 62 7.5" fill="none" stroke={metal} strokeWidth="1" />
+        <text y="2.5" textAnchor="middle" className="hero-name-svg" {...(name.length > 7 ? { textLength: 112, lengthAdjust: 'spacingAndGlyphs' } : {})}>{name}</text>
+      </g>
+      <g transform="translate(150 132) scale(1.45)" className={hp < maxHp ? 'down' : ''}>
+        <path d="M-15 -15H15V-2C15 8 8 14 0 18C-8 14 -15 8 -15 -2Z" fill={metal} stroke={ink} strokeWidth="1" />
+        <path d="M-11.5 -11.5H11.5V-2C11.5 6 6 10.8 0 14C-6 10.8 -11.5 6 -11.5 -2Z" fill="url(#gem-hp)" stroke={ink} strokeWidth=".6" />
+        <text className="stat-num" y="5" fontSize="15" textAnchor="middle">{hp}</text>
+      </g>
+      {armor > 0 && (
+        <g transform="translate(20 132) scale(1.3)" className="hero-armor-svg">
+          <path d="M0 -16L14 -10V0C14 9 8 14 0 18C-8 14 -14 9 -14 0V-10Z" fill="url(#mt-isengard)" stroke={ink} strokeWidth="1" />
+          <path d="M0 -11L9 -7V0C9 6 5 10 0 13C-5 10 -9 6 -9 0V-7Z" fill="#5a5e66" stroke={ink} strokeWidth=".6" />
+          <text className="stat-num" y="5" fontSize="14" textAnchor="middle">{armor}</text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** Hero power coin (78×78). */
+export function PowerFrame({ faction, cost, name }: { faction: Faction; cost: number; name: string }) {
+  const metal = `url(#${metalId(faction)})`;
+  const ink = '#1a1008';
+  return (
+    <svg className="power-frame" viewBox="0 0 78 78" overflow="visible">
+      <circle cx="39" cy="39" r="35" fill="none" stroke={ink} strokeWidth="9" />
+      <circle cx="39" cy="39" r="35" fill="none" stroke={metal} strokeWidth="6.5" />
+      <circle cx="39" cy="39" r="31" fill="none" stroke={ink} strokeWidth="1" />
+      {ringStuds(8, 35, 39, 39).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.6" fill="#fff" fillOpacity=".55" />)}
+      <g transform="translate(39 76)">
+        <path d="M-34 -7Q0 -12 34 -7V6Q0 1 -34 6Z" fill={`url(#en-${faction})`} stroke={ink} strokeWidth=".9" />
+        <text y="2.2" textAnchor="middle" className="power-name-svg" {...(name.length > 6 ? { textLength: 62, lengthAdjust: 'spacingAndGlyphs' } : {})}>{name}</text>
+      </g>
+      <CostGem x={39} y={1} value={cost} metal={metal} />
+    </svg>
+  );
+}
+
+/** Oval frame around the active location (96×116). */
+export function LocationFrame({ faction, turns }: { faction: Faction; turns: number }) {
+  const metal = `url(#${metalId(faction)})`;
+  const ink = '#1a1008';
+  const oval = 'M48 6C72 6 90 28 90 58C90 88 72 110 48 110C24 110 6 88 6 58C6 28 24 6 48 6Z';
+  return (
+    <svg className="loc-frame" viewBox="0 0 96 116" overflow="visible">
+      <path d={oval} fill="none" stroke={ink} strokeWidth="9" />
+      <path d={oval} fill="none" stroke={metal} strokeWidth="6.4" />
+      <path d={oval} fill="none" stroke={ink} strokeWidth=".8" />
+      <g transform="translate(84 14) scale(.8)">
+        <circle r="14" fill={metal} stroke={ink} strokeWidth="1" />
+        <circle r="10.8" fill="url(#gem-time)" stroke={ink} strokeWidth=".6" />
+        <text className="stat-num" y="5.5" fontSize="15" textAnchor="middle">{turns}</text>
+      </g>
+    </svg>
+  );
+}

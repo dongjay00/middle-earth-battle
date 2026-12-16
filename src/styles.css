@@ -235,7 +235,7 @@ img { -webkit-user-drag: none; }
 
 /* hope */
 .hope-bar { position: absolute; left: 1090px; display: flex; align-items: center; gap: 10px; z-index: 22; }
-.hope-bar.me { top: 842px; left: 24px; flex-direction: row-reverse; }
+.hope-bar.me { top: 826px; left: 24px; flex-direction: row-reverse; }
 .hope-bar.foe { top: 140px; left: 1090px; }
 .hope-num { font-family: var(--latin); font-weight: 700; color: #cfe8ff; font-size: 26px; text-shadow: 0 0 8px #3d7fc0, 0 2px 0 #000; min-width: 60px; text-align: right; }
 .hope-bar.foe .hope-num { font-size: 18px; min-width: 44px; }
@@ -584,3 +584,166 @@ img { -webkit-user-drag: none; }
 @keyframes deny { 0%, 100% { fill: url(#gem-hope); } 20%, 65% { fill: #e04a32; } }
 .drag-ghost.blocked { filter: grayscale(.5) brightness(.8) drop-shadow(0 20px 20px #000c); }
 .ghost-reason { position: absolute; left: 50%; top: -34px; transform: translateX(-50%) rotate(4deg); white-space: nowrap; background: #2a0806ee; color: #ffd0c8; border: 1px solid #b3261e; padding: 4px 12px; border-radius: 14px; font-size: 14px; font-family: var(--title); font-weight: 700; z-index: 2; }
+
+/* ════════════════════════════════════════════════════════════
+   POLISH PASS — textures, depth, furniture
+   ════════════════════════════════════════════════════════════ */
+/* table & mat (baked textures, gently tilted for depth) */
+.table-wood { background: url(./ui/table.jpg) center/cover; }
+.table-mat {
+  position: absolute; left: 130px; top: 188px; width: 1340px; height: 414px; border-radius: 20px;
+  background: url(./ui/mat.jpg) center/100% 100%;
+  transform: perspective(1700px) rotateX(8deg); transform-origin: 50% 70%;
+  box-shadow:
+    0 0 0 3px #1a0d05, 0 0 0 6px #7a5222, 0 0 0 8px #2a1606, 0 0 0 9px #c9a24a66,
+    0 34px 60px #000d, 0 10px 18px #000a,
+    inset 0 10px 24px #2a160699, inset 0 -6px 18px #fff3d022, inset 0 0 60px #4a2a0c88;
+}
+.mat-half { position: absolute; left: 0; right: 0; height: 50%; display: grid; place-items: center; color: #4a2a0c; opacity: .07; pointer-events: none; }
+.mat-half.foe { top: 0; } .mat-half.me { bottom: 0; }
+.mat-ornament { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mat-corner { position: absolute; width: 38px; height: 38px; filter: drop-shadow(0 2px 2px #000a); }
+
+/* units: contact shadows and lift */
+.unit::before {
+  content: ''; position: absolute; left: 6px; right: 6px; bottom: -16px; height: 22px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(ellipse at center, #000c 0%, #0006 45%, transparent 72%); transition: transform .2s, opacity .2s;
+}
+.unit { transition: transform .18s cubic-bezier(.2,.8,.3,1), filter .2s; }
+.unit.ready:hover, .unit.attacking { transform: translateY(-10px) scale(1.04); }
+.unit.ready:hover::before, .unit.attacking::before { transform: translateY(10px) scale(.82); opacity: .55; }
+.unit .token-frame { filter: drop-shadow(0 3px 2px #000c) drop-shadow(0 10px 10px #0008); }
+
+/* hand cards: tilt toward the pointer + glare */
+.hand-slot .card { transform: perspective(700px) rotateY(var(--tx, 0deg)) rotateX(var(--ty, 0deg)); transition: transform .12s ease-out, filter .2s; }
+.hand-slot .card::after { content: ''; position: absolute; inset: 6px; border-radius: 7px; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .2s;
+  background: linear-gradient(115deg, transparent 28%, #fff4d222 46%, #fff4d244 50%, #fff4d222 54%, transparent 72%); }
+.hand-slot:hover .card::after { opacity: 1; }
+.hand-slot:hover .card { filter: drop-shadow(0 18px 18px #000c); }
+.my-hand.busy .hand-slot .card { transform: none; }
+
+/* heroes */
+.hero-medal { inset: 17px; box-shadow: inset 0 0 22px 6px #000a, inset 0 6px 10px #0008; }
+.hero-medal img { position: relative; z-index: 0; }
+.medal-vignette { box-shadow: inset 0 0 24px 8px #1a0d05cc, inset 0 -10px 16px #0006, inset 0 8px 12px #fff2; z-index: 1; }
+.hero-frame { position: absolute; inset: 0; width: 170px; height: 170px; overflow: visible; pointer-events: none; z-index: 2;
+  filter: drop-shadow(0 4px 3px #000c) drop-shadow(0 14px 18px #000a); }
+.hero-name-svg { font-family: var(--title); font-weight: 800; font-size: 13px; fill: #f6e8c2; letter-spacing: 1px; paint-order: stroke; stroke: #0009; stroke-width: 2px; }
+.hero-plate, .hero-hp, .hero-armor { display: none; }
+.hero-wrap.targetable .hero-medal, .hero-wrap.aimed .hero-medal { box-shadow: inset 0 0 22px 6px #000a; animation: none; transform: none; }
+.hero-wrap.targetable .hero-frame { filter: drop-shadow(0 0 3px #ffb0a0) drop-shadow(0 0 14px #ff3b1f); animation: tgt 1s infinite; }
+.hero-wrap.aimed .hero-frame { filter: drop-shadow(0 0 4px #fff0b0) drop-shadow(0 0 22px #ff3b1f); }
+.hero-wrap.aimed { transform: translateX(-50%) scale(1.04); }
+.hero-wrap { transition: transform .15s; }
+.corr-ring { inset: -15px; z-index: 3; }
+.corr-num { top: -26px; font-size: 12px; z-index: 4; }
+.hero-wrap.foe .corr-num { top: auto; bottom: -36px; }
+.hero-cracks { position: absolute; inset: 0; z-index: 2; opacity: 0; fill: none; stroke: #fff6e0; stroke-width: 2.2; filter: drop-shadow(0 0 3px #ff7a3a); stroke-dasharray: 260; stroke-dashoffset: 260; }
+.hero-wrap.breaking .hero-cracks { opacity: 1; animation: crack .55s ease-out forwards; }
+.hero-wrap.breaking { animation: heroShake .5s; }
+@keyframes crack { to { stroke-dashoffset: 0; } }
+@keyframes heroShake { 20%, 60% { transform: translateX(calc(-50% - 6px)); } 40%, 80% { transform: translateX(calc(-50% + 6px)); } }
+
+/* hero power coin (flips when used) */
+.power { width: 78px; height: 78px; perspective: 500px; }
+.power-coin { position: absolute; inset: 7px; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.4,.5,1); border-radius: 50%; }
+.power.used .power-coin { transform: rotateY(180deg); }
+.power-face { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: inset 0 4px 8px #fff2, inset 0 -6px 10px #0009; filter: none; transform: none; }
+.power-face.front { background: radial-gradient(circle at 40% 32%, #7a5426, #2a1606 78%); color: #f3d98b; }
+.power-face.back { background: radial-gradient(circle at 40% 32%, #3a3a3a, #111 78%); color: #8a8070; transform: rotateY(180deg); font-family: var(--title); font-size: 12px; }
+.power.used .power-face { filter: none; transform: rotateY(180deg); }
+.power.used .power-face.front { transform: none; }
+.power-frame { position: absolute; inset: 0; width: 78px; height: 78px; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 4px #000b); }
+.power-name-svg { font-family: var(--title); font-weight: 800; font-size: 9px; fill: #f6e8c2; paint-order: stroke; stroke: #0009; stroke-width: 1.5px; }
+.power.usable .power-frame { filter: drop-shadow(0 0 3px #b6ffc0) drop-shadow(0 0 10px #3fdc66); }
+.power.usable:hover .power-coin { transform: translateZ(10px) scale(1.06); }
+.power.foe .power-frame text { opacity: .9; }
+
+/* location */
+.loc-slot { border: none; overflow: visible; }
+.loc-slot.has { background: none; box-shadow: none; }
+.loc-art { position: absolute; inset: 6px; clip-path: ellipse(42px 52px at 50% 50%); background: #e2cc9c; }
+.loc-art img { width: 100%; height: 100%; object-fit: cover; }
+.loc-frame { position: absolute; inset: 0; width: 96px; height: 116px; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 4px #000b); }
+.loc-slot .loc-name { bottom: -18px; left: -10px; right: -10px; background: #1d1206e6; border: 1px solid #c9a24a66; border-radius: 3px; }
+.loc-slot.me .loc-name { bottom: auto; top: -20px; }
+.loc-empty { width: 96px; height: 116px; }
+.loc-empty text { fill: #c9a24a88; font-family: var(--title); font-size: 13px; }
+
+/* hope: brass tray with sockets */
+.hope-bar { gap: 8px; }
+.hope-medal {
+  width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: baseline; justify-content: center; padding-top: 12px;
+  background: radial-gradient(circle at 40% 30%, #cfe8ff, #3d7fc0 45%, #0f2a4d 80%);
+  box-shadow: 0 0 0 3px #1a1008, 0 0 0 6px #b8862e, 0 0 0 7px #1a1008, 0 6px 12px #000b, inset 0 -6px 10px #0008, inset 0 4px 8px #fff6;
+  font-family: var(--latin); font-weight: 700; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000;
+}
+.hope-medal span { font-size: 24px; } .hope-medal small { font-size: 12px; opacity: .8; }
+.hope-bar.foe .hope-medal { width: 44px; height: 44px; padding-top: 8px; } .hope-bar.foe .hope-medal span { font-size: 18px; }
+.hope-tray { display: flex; gap: 1px; padding: 4px 8px; border-radius: 16px;
+  background: linear-gradient(#4a3014, #1d1206); box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3px #8a6a2c, 0 4px 10px #000b, inset 0 3px 6px #000c; }
+.hope-tray .slot { opacity: .18; transform: scale(.78); transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s, filter .3s; }
+.hope-tray .slot.open { opacity: .5; }
+.hope-tray .slot.lit { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 5px #7fc3ff); }
+.hope-bar .hope-num, .hope-bar .gems { display: none; }
+
+/* deck piles */
+.deck-pile { width: 74px; height: 104px; }
+.deck-pile .deck-layer { position: absolute; left: 0; top: 0; }
+.deck-pile .card-back { box-shadow: 0 1px 0 #000, 0 8px 14px #000a; }
+.deck-pile.empty::after { content: '비었음'; position: absolute; inset: 0; display: grid; place-items: center; border: 2px dashed #c9a24a55; border-radius: 7px; color: #c9a24a88; font-size: 12px; }
+.deck-count { bottom: -30px; padding: 1px 10px; background: #1d1206e6; border: 1px solid #c9a24a66; border-radius: 10px; font-size: 14px; }
+
+/* card back with leather + tooling */
+.card-back { background: url(./ui/leather.jpg) center/cover; border: 2px solid #1a0d05; box-shadow: inset 0 0 0 1px #000, inset 0 0 18px #000c, 0 6px 12px #000a; overflow: hidden; }
+.cb-svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 0 #000); }
+.cb-inner { display: none; }
+
+/* end turn: brass medallion */
+.end-turn {
+  border-radius: 40px; position: absolute;
+  background: radial-gradient(ellipse at 50% 25%, #a87a34, #5a3a14 55%, #2a1606);
+  box-shadow: 0 0 0 2px #1a1008, 0 0 0 5px #c9a24a, 0 0 0 7px #1a1008, 0 14px 22px #000c, inset 0 6px 10px #fff3, inset 0 -8px 12px #0009;
+  text-shadow: 0 2px 0 #000; transition: transform .12s, filter .2s, box-shadow .3s;
+}
+.end-turn::before { content: ''; position: absolute; inset: 7px; border-radius: 34px; border: 1px solid #fff3d044; pointer-events: none; }
+.end-turn.ready { background: radial-gradient(ellipse at 50% 25%, #ffe9a6, #d8a640 50%, #7a4e14); color: #2a1606; text-shadow: 0 1px 0 #fff6; }
+.end-turn.done { background: radial-gradient(ellipse at 50% 25%, #c8ffd2, #3fae5a 50%, #14501f); color: #08210e; text-shadow: 0 1px 0 #fff6; }
+.end-turn:not(:disabled):active { transform: translateY(2px) scale(.98); box-shadow: 0 0 0 2px #1a1008, 0 0 0 5px #c9a24a, 0 0 0 7px #1a1008, 0 6px 10px #000c, inset 0 -4px 10px #0009; }
+
+/* play history */
+.history { position: absolute; left: 16px; top: 250px; display: flex; flex-direction: column; gap: 8px; z-index: 30; }
+.hist-item { width: 50px; height: 50px; border-radius: 50%; overflow: hidden; cursor: help; animation: histIn .4s cubic-bezier(.2,1.4,.4,1);
+  box-shadow: 0 0 0 2px #1a1008, 0 0 0 4px #c9a24a, 0 0 0 5px #1a1008, 0 6px 10px #000b; }
+.hist-item.p1 { box-shadow: 0 0 0 2px #1a1008, 0 0 0 4px #b3261e, 0 0 0 5px #1a1008, 0 6px 10px #000b; }
+.hist-item img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.4); }
+@keyframes histIn { from { transform: translateX(-30px) scale(.4); opacity: 0; } }
+.preview { left: 86px; }
+.preview.from-hand { top: 150px; }
+
+/* my spell cast */
+.cast-card { position: absolute; left: 50%; top: 46%; z-index: 93; pointer-events: none; animation: castCard .88s cubic-bezier(.2,.9,.3,1) forwards; }
+.cast-card .card.big { zoom: 1.5; }
+@keyframes castCard {
+  0% { transform: translate(-50%, 60%) scale(.45) rotate(-6deg); opacity: 0; filter: brightness(1); }
+  40% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; filter: drop-shadow(0 0 20px #ffd76a); }
+  70% { transform: translate(-50%, -50%) scale(1.02); opacity: 1; filter: drop-shadow(0 0 40px #fff3c4) brightness(1.4); }
+  100% { transform: translate(-50%, -52%) scale(1.15); opacity: 0; filter: brightness(2.4) blur(2px); }
+}
+.showcase { filter: drop-shadow(0 30px 40px #000) drop-shadow(0 0 18px #ff6a3a55); }
+
+/* result */
+.go-btns { display: flex; gap: 14px; justify-content: center; }
+.go-btns .btn-ghost { font-size: 18px; padding: 12px 26px; }
+
+/* richer banners */
+.banner .banner-text { box-shadow: 0 10px 30px #000a; }
+
+.corr-num, .hero-wrap.foe .corr-num { top: 76px; bottom: auto; left: auto; right: 168px; transform: none; }
+/* parchment screens use the baked texture instead of a live SVG filter */
+.parchment-screen { background: #e9d6ac url(./ui/mat.jpg) center/cover; }
+.parchment-screen::before { display: none; }
+.deck-banner { box-shadow: 0 0 0 3px #2a1606, 0 0 0 5px #6b4612, 0 18px 34px #000b, inset 0 0 0 1px #fff2; }
+.collection .coll-card .card { transition: transform .15s; }
+.collection .coll-card:hover .card { transform: perspective(700px) rotateX(6deg) translateY(-4px); filter: drop-shadow(0 18px 16px #000a); }

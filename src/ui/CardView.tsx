@@ -71,20 +71,28 @@ export const CardView = memo(CardViewInner);
 export function CardBack({ className = '' }: { className?: string }) {
   return (
     <div className={`card-back ${className}`}>
-      <div className="cb-inner">
-        <svg viewBox="0 0 100 140" className="cb-sigil">
-          <defs>
-            <radialGradient id="cbg" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#f6d77a" />
-              <stop offset="100%" stopColor="#a8741c" />
-            </radialGradient>
-          </defs>
-          <circle cx="50" cy="70" r="26" fill="none" stroke="url(#cbg)" strokeWidth="5" />
-          <circle cx="50" cy="70" r="33" fill="none" stroke="#f6d77a" strokeWidth=".8" strokeDasharray="2 3" opacity=".7" />
-          <circle cx="50" cy="70" r="19" fill="none" stroke="#f6d77a" strokeWidth=".6" opacity=".6" />
-          <path d="M50 30v-18M50 128v-18M10 70h-8M98 70h-8" stroke="#f6d77a" strokeWidth="1" opacity=".6" />
-        </svg>
-      </div>
+      <svg viewBox="0 0 150 210" className="cb-svg">
+        <defs>
+          <linearGradient id="cb-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff2b8" /><stop offset=".45" stopColor="#d6a23c" /><stop offset="1" stopColor="#7a4a0c" />
+          </linearGradient>
+        </defs>
+        <rect x="7" y="7" width="136" height="196" rx="6" fill="none" stroke="url(#cb-gold)" strokeWidth="1.6" />
+        <rect x="12" y="12" width="126" height="186" rx="4" fill="none" stroke="url(#cb-gold)" strokeWidth=".7" strokeDasharray="1 2.5" />
+        {[[12, 12, 1, 1], [138, 12, -1, 1], [12, 198, 1, -1], [138, 198, -1, -1]].map(([x, y, sx, sy], i) => (
+          <path key={i} transform={`translate(${x} ${y}) scale(${sx} ${sy})`} d="M0 18C0 8 8 0 18 0C14 4 11 7 10 10C7 11 4 14 0 18ZM5 5C8 3 11 2 14 2" fill="url(#cb-gold)" stroke="#2a1606" strokeWidth=".5" />
+        ))}
+        <g transform="translate(75 105)">
+          <circle r="34" fill="none" stroke="url(#cb-gold)" strokeWidth="5" />
+          <circle r="40" fill="none" stroke="url(#cb-gold)" strokeWidth=".8" strokeDasharray="2 3" />
+          <circle r="27" fill="none" stroke="url(#cb-gold)" strokeWidth=".7" />
+          {Array.from({ length: 8 }, (_, i) => (
+            <path key={i} d="M0 -52L3 -44L0 -41L-3 -44Z" fill="url(#cb-gold)" transform={`rotate(${i * 45})`} />
+          ))}
+          <path d="M0 -20L5 -5L20 0L5 5L0 20L-5 5L-20 0L-5 -5Z" fill="url(#cb-gold)" opacity=".9" />
+        </g>
+        <path d="M40 30H110M40 180H110" stroke="url(#cb-gold)" strokeWidth=".8" />
+      </svg>
     </div>
   );
 }
