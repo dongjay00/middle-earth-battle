@@ -666,6 +666,8 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   const arrowFrom = mode.k === 'target' ? stage.toStage(mode.from.x, mode.from.y) : null;
   const arrowTo = stage.toStage(ptr.x, ptr.y);
   const draggedCard = draggingUid !== null ? myState.hand.find((h) => h.uid === draggingUid) : undefined;
+  // 대열: while placing a formation unit, light up the two units it would stand between
+  const formation = !!draggedCard && !!card(draggedCard.cardId).positional;
   const survive = rules?.surviveTurns ? Math.max(0, rules.surviveTurns - V.turnsTaken[0] + (V.active === 0 ? 1 : 0)) : null;
 
   return (
@@ -716,19 +718,20 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
           {([foe, me] as PlayerId[]).map((p) => (
             <div key={p} className={`row row-${p === me ? 'me' : 'foe'}`} data-row={p} data-ref={`row${p}`}>
               {P[p].board.map((u, i) => (
-                <FragmentWithGap key={u.uid} gap={p === me && insertAt === i && draggingUid !== null}>
+                <FragmentWithGap key={u.uid} gap={p === me && insertAt === i && draggingUid !== null} formation={formation}>
                   <UnitView
                     u={u}
                     ready={myTurn && p === me && canAttack(s, u) && mode.k !== 'target'}
                     targetable={targets.includes(`u${u.uid}`)}
                     aimed={hoverTarget === `u${u.uid}`}
                     attacking={mode.k === 'target' && mode.src === 'unit' && mode.uid === u.uid}
+                    neighbor={p === me && formation && insertAt !== null && (i === insertAt - 1 || i === insertAt)}
                     onDown={(e) => onUnitDown(e, u)}
                     onHover={setPreview}
                   />
                 </FragmentWithGap>
               ))}
-              {p === me && insertAt !== null && insertAt >= P[p].board.length && draggingUid !== null && <div className="unit-gap" />}
+              {p === me && insertAt !== null && insertAt >= P[p].board.length && draggingUid !== null && <div className={`unit-gap ${formation ? 'formation' : ''}`} />}
             </div>
           ))}
         </div>
@@ -849,8 +852,8 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   );
 }
 
-function FragmentWithGap({ gap, children }: { gap: boolean; children: React.ReactNode }) {
-  return <>{gap && <div className="unit-gap" />}{children}</>;
+function FragmentWithGap({ gap, formation, children }: { gap: boolean; formation?: boolean; children: React.ReactNode }) {
+  return <>{gap && <div className={`unit-gap ${formation ? 'formation' : ''}`} />}{children}</>;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -995,8 +998,8 @@ function History({ items, onHover }: { items: { key: number; cardId: string; pla
   );
 }
 
-function UnitView({ u, ready, targetable, aimed, attacking, onDown, onHover }: {
-  u: Unit; ready: boolean; targetable: boolean; aimed: boolean; attacking: boolean;
+function UnitView({ u, ready, targetable, aimed, attacking, neighbor, onDown, onHover }: {
+  u: Unit; ready: boolean; targetable: boolean; aimed: boolean; attacking: boolean; neighbor?: boolean;
   onDown: (e: React.PointerEvent) => void; onHover: (v: any) => void;
 }) {
   const def = card(u.cardId);
@@ -1006,7 +1009,7 @@ function UnitView({ u, ready, targetable, aimed, attacking, onDown, onHover }: {
   return (
     <div
       className={`unit f-${def.faction} ${kw('guard') ? 'guard' : ''} ${kw('stealth') ? 'stealth' : ''} ${kw('ward') ? 'ward' : ''} ${u.stunned ? 'stunned' : ''}
-        ${ready ? 'ready' : ''} ${targetable ? 'targetable' : ''} ${aimed ? 'aimed' : ''} ${attacking ? 'attacking' : ''} r-${def.rarity}`}
+        ${ready ? 'ready' : ''} ${targetable ? 'targetable' : ''} ${aimed ? 'aimed' : ''} ${attacking ? 'attacking' : ''} ${neighbor ? 'neighbor' : ''} r-${def.rarity}`}
       data-ref={`u${u.uid}`}
       onPointerDown={onDown}
       onPointerEnter={() => onHover({ unit: u, cardId: u.cardId })}

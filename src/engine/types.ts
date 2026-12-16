@@ -45,6 +45,8 @@ export interface EffectCtx {
   self?: Unit;
   /** Chosen target, if the card required one. */
   target?: Ref;
+  /** For 유언 (deathrattle): the board index the unit occupied when it died. */
+  pos?: number;
   /** Card definition id. */
   cardId: string;
 }
@@ -86,6 +88,8 @@ export interface CardDef {
   duration?: number;
   /** Spells that return to hand after being cast (e.g. the One Ring). */
   returnsToHand?: boolean;
+  /** 대열: the effect depends on where the unit is placed, so every board position is a distinct play. */
+  positional?: boolean;
   /** AI hint: how much the AI likes to play this. */
   aiBias?: number;
 }

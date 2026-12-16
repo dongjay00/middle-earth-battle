@@ -27,7 +27,7 @@ export const FACTION_NAME: Record<string, string> = {
 
 /** Highlight keywords and numbers in rules text. */
 export function RulesText({ text }: { text: string }) {
-  const kws = ['방패벽', '돌격', '기습', '가호', '은신', '모르굴 독', '등장:', '유언:', '지형', '타락', '발굴'];
+  const kws = ['방패벽', '돌격', '기습', '가호', '은신', '모르굴 독', '등장:', '유언:', '지형', '타락', '발굴', '대열'] ;
   const re = new RegExp(`(${kws.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
   const parts = text.split(re);
   return <>{parts.map((p, i) => (kws.includes(p) ? <b key={i}>{p}</b> : <span key={i}>{p}</span>))}</>;

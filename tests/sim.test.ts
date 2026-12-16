@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import '../src/engine/cards';
 import '../src/engine/cards2';
+import '../src/engine/cards3';
 import { createGame, applyInPlace, isLegal } from '../src/engine/engine';
 import { DECKS } from '../src/engine/decks';
 import { CHAPTERS } from '../src/story/chapters';

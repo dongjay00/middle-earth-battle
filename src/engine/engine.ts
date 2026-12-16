@@ -360,8 +360,14 @@ export function legalActions(s: GameState): Action[] {
     if (!canPlay(s, p, hc.uid)) continue;
     const def = card(hc.cardId);
     const tg = def.target ? validTargets(s, p, def.target) : [];
-    if (def.target && tg.length) tg.forEach((t) => out.push({ type: 'play', uid: hc.uid, target: t }));
-    else out.push({ type: 'play', uid: hc.uid });
+    // 대열 units: each gap on the board is a different play
+    const spots = def.positional && def.type === 'unit' && pl.board.length > 0
+      ? Array.from({ length: pl.board.length + 1 }, (_, i) => i) : [undefined];
+    for (const pos of spots) {
+      const at = pos === undefined ? {} : { pos };
+      if (def.target && tg.length) tg.forEach((t) => out.push({ type: 'play', uid: hc.uid, target: t, ...at }));
+      else out.push({ type: 'play', uid: hc.uid, ...at });
+    }
   }
   for (const u of pl.board) {
     if (!canAttack(s, u)) continue;

@@ -844,3 +844,9 @@ img { -webkit-user-drag: none; }
 .menu-btn .mb-label { font-size: 30px; }
 .menu-foot { left: 0; right: 0; text-align: center; }
 .menu-title .mt-main { margin-top: 22px; }
+
+/* 대열: placing a formation unit lights up the slot and its would-be neighbours */
+.unit-gap.formation { border-color: #e2b453; background: radial-gradient(ellipse at 50% 55%, #f3d98b33, #6b461222 70%); box-shadow: 0 0 18px #e2b45366; animation: formGap 1s ease-in-out infinite alternate; }
+@keyframes formGap { to { box-shadow: 0 0 28px #e2b453aa; } }
+.unit.neighbor .u-frame { filter: drop-shadow(0 0 6px #f3d98b) drop-shadow(0 0 16px #e2b453aa); }
+.unit.neighbor { transform: translateY(-4px); transition: transform .15s; }

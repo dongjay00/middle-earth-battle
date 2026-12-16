@@ -2,6 +2,7 @@
 // These tests double as the rules specification of the game (see tests/spec/).
 import '../src/engine/cards';
 import '../src/engine/cards2';
+import '../src/engine/cards3';
 import '../src/story/chapters';
 import { createGame, applyInPlace, isLegal, canPlay, canAttack, attackTargets, validTargets, legalActions } from '../src/engine/engine';
 import { makeUnit, card, findUnit, CORRUPTION_MAX, CORRUPTION_DAMAGE, MAX_BOARD, MAX_HAND } from '../src/engine/ops';

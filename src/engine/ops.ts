@@ -269,17 +269,18 @@ export function resolveDeaths(s: GameState) {
       for (const u of s.players[p].board) if (u.hp <= 0) dead.push(u);
     }
     if (!dead.length) break;
+    const at = new Map<Unit, number>();
     for (const u of dead) {
       const b = s.players[u.owner].board;
       const i = b.indexOf(u);
-      if (i >= 0) b.splice(i, 1);
+      if (i >= 0) { b.splice(i, 1); at.set(u, i); }
       emit(s, { t: 'death', uid: u.uid, cardId: u.cardId, player: u.owner });
     }
     for (const u of dead) {
       const def = card(u.cardId);
       if (def.onDeath) {
         emit(s, { t: 'trigger', uid: u.uid });
-        def.onDeath({ s, me: u.owner, self: u, cardId: u.cardId });
+        def.onDeath({ s, me: u.owner, self: u, cardId: u.cardId, pos: at.get(u) });
       }
     }
   }
