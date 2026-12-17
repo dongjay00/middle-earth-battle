@@ -874,3 +874,25 @@ img { -webkit-user-drag: none; }
 .compact .mat-half { opacity: .11; }
 .compact .mat-ornament { opacity: 1.0; filter: drop-shadow(0 0 .8px #5a3a1466); }
 .compact .table-mat { filter: brightness(1.04); }
+
+/* ── touch devices (phones/tablets) ───────────────────────── */
+:root { color-scheme: only light; }
+/* Phone panels crush dark browns that read fine on a desktop monitor, so lift the table and soften the vignette.
+   The filter is applied to both the stage table and the viewport backdrop so they stay seamless. */
+@media (pointer: coarse) {
+  .stage-outer { --vig: .4; }
+  /* a warm 'screen' layer lifts the shadows more than the highlights; done in the background itself (not with
+     filter, which leaves a hairline seam at the stage edge) */
+  .backdrop {
+    background:
+      radial-gradient(75% 75% at 50% 45%, #0000 40%, rgb(0 0 0 / var(--vig)) 100%),
+      linear-gradient(#6a4a2c, #6a4a2c),
+      url(./ui/table.jpg) center / calc(2400px * var(--s)) calc(900px * var(--s)) repeat-y;
+    background-blend-mode: normal, screen, normal; }
+  .table-wood { background: linear-gradient(#6a4a2c, #6a4a2c), url(./ui/table.jpg) center/cover; background-blend-mode: screen, normal; }
+  .stage-outer:has(.menu) .backdrop { background: #0d0906; }
+  .table-mat { filter: brightness(1.06); }
+  .mat-half { opacity: .12; }
+}
+/* the stage's own dark fill bled through the anti-aliased stage edge as a hairline over the table */
+.stage-outer:has(.battle) .stage { background: transparent; }
