@@ -850,3 +850,27 @@ img { -webkit-user-drag: none; }
 @keyframes formGap { to { box-shadow: 0 0 28px #e2b453aa; } }
 .unit.neighbor .u-frame { filter: drop-shadow(0 0 6px #f3d98b) drop-shadow(0 0 16px #e2b453aa); }
 .unit.neighbor { transform: translateY(-4px); transition: transform .15s; }
+
+/* ── viewport backdrop: no black bars on phones / tablets ───────────── */
+/* The table texture is 2400×900; the stage shows its centre 1600 px. The backdrop draws the same image at the
+   same scale around the stage, and the vignette spans the whole viewport (inside and outside the stage) so the
+   two meet without a seam. --vig is the vignette strength; small screens get a lighter one. */
+.stage-outer { --vig: .85; }
+.stage-outer.compact { --vig: .55; }
+.backdrop { position: absolute; inset: 0;
+  background:
+    radial-gradient(75% 75% at 50% 45%, #0000 40%, rgb(0 0 0 / var(--vig)) 100%),
+    url(./ui/table.jpg) center / calc(2400px * var(--s)) calc(900px * var(--s)) repeat-y; }
+.stage-outer:has(.menu) .backdrop { background: #0d0906; }
+.stage-outer:has(.menu) .backdrop::after { content: ''; position: absolute; inset: -40px; background: url(./art/bg_menu.jpg) center/cover;
+  filter: blur(14px) sepia(.55) brightness(.3); }
+.table-wood { background: url(./ui/table.jpg) center/cover; }
+.table-wood::after { content: ''; position: absolute; pointer-events: none;
+  left: calc(-1 * var(--ext-x)); right: calc(-1 * var(--ext-x)); top: calc(-1 * var(--ext-y)); bottom: calc(-1 * var(--ext-y));
+  background: radial-gradient(75% 75% at 50% 45%, #0000 40%, rgb(0 0 0 / var(--vig)) 100%); }
+/* parchment / map screens lie on the table like a sheet */
+.stage-outer.letterbox:not(:has(.battle)) .stage { box-shadow: 0 0 0 1px #2a1606, 0 0 30px 6px #000c; }
+/* small screens: lift fine decoration that disappears when the 1600×900 stage is shrunk below ~70% */
+.compact .mat-half { opacity: .11; }
+.compact .mat-ornament { opacity: 1.0; filter: drop-shadow(0 0 .8px #5a3a1466); }
+.compact .table-mat { filter: brightness(1.04); }

@@ -6,8 +6,10 @@ const OUT = new URL('../public/ui/', import.meta.url).pathname;
 const svg = (w, h, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`);
 
 // ── dark oak table ───────────────────────────────────────────
+// 2400 wide so phones wider than 16:9 can extend the table past the 1600×900 stage
+// (the stage shows the centre 1600 px). The vignette is applied in CSS, not baked in.
 {
-  const W = 1600, H = 900;
+  const W = 2400, H = 900;
   const body = `
   <filter id="grain" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.06" numOctaves="4" seed="3"/>
@@ -28,8 +30,7 @@ const svg = (w, h, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"
   <rect width="100%" height="100%" filter="url(#knots)"/>
   <rect width="100%" height="100%" filter="url(#fine)"/>
   ${Array.from({ length: 6 }, (_, i) => `<rect x="0" y="${i * 150}" width="${W}" height="1.5" fill="#120a04" opacity=".55"/>`).join('')}
-  <rect width="100%" height="100%" fill="url(#lamp)"/>
-  <rect width="100%" height="100%" fill="url(#v)"/>`;
+  <rect width="100%" height="100%" fill="url(#lamp)"/>`;
   await sharp(svg(W, H, body)).jpeg({ quality: 84, mozjpeg: true }).toFile(OUT + 'table.jpg');
 }
 
