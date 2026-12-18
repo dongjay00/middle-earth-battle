@@ -465,9 +465,7 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
                 <Image image={mat} x={L.matL} y={L.matT} width={L.matR - L.matL} height={L.matB - L.matT} fit="fill" />
               </Group>
             )}
-            <RoundedRect x={L.matL} y={L.matT} width={L.matR - L.matL} height={L.matB - L.matT} r={12} color="#c9a24a" style="stroke" strokeWidth={2} />
-            <RoundedRect x={L.matL - 3} y={L.matT - 3} width={L.matR - L.matL + 6} height={L.matB - L.matT + 6} r={14} color="#2a1606" style="stroke" strokeWidth={2.5} />
-            <Rect x={L.matL + 30} y={(L.rowY[0] + L.rowY[1]) / 2} width={L.matR - L.matL - 60} height={0.8} color="#6b4612" opacity={0.45} />
+            <MatFrame L={L} />
             <MatEmblem faction={hero(foe.hero.heroId).faction} x={L.boardCx} y={L.rowY[FOE]} />
             <MatEmblem faction={hero(me.hero.heroId).faction} x={L.boardCx} y={L.rowY[ME]} />
 
@@ -480,7 +478,9 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
                   {Array.from({ length: Math.min(4, Math.ceil(n / 8)) }, (_, i) => (
                     <Group key={i} transform={[{ translateX: d.x + i * 1.4 }, { translateY: d.y + i * 1.4 }, { scale: S.deck * 0.72 }]}><CardBackSprite /></Group>
                   ))}
-                  <Num cx={d.x - 34} cy={d.y + 26} value={n} size={13} />
+                  <Circle cx={d.x - 34} cy={d.y + 26} r={11} color="#1a0e05"><Shadow dx={0} dy={2} blur={2} color="#000b" /></Circle>
+                  <Circle cx={d.x - 34} cy={d.y + 26} r={11} color="#c9a24a" style="stroke" strokeWidth={1.2} />
+                  <Num cx={d.x - 34} cy={d.y + 26} value={n} size={11} />
                 </Group>
               );
             })}
@@ -524,9 +524,7 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
             <EndButton L={L} mine={view.active === ME && !result} glow={myTurn && !anyMoves(view)} />
 
             {/* menu */}
-            <RoundedRect x={L.menuBtn.x} y={L.menuBtn.y} width={L.menuBtn.w} height={L.menuBtn.h} r={4} color="#000a" />
-            <RoundedRect x={L.menuBtn.x} y={L.menuBtn.y} width={L.menuBtn.w} height={L.menuBtn.h} r={4} color="#c9a24a" style="stroke" strokeWidth={0.8} opacity={0.7} />
-            <Txt x={L.menuBtn.x} y={L.menuBtn.y + L.menuBtn.h / 2} centerY text="나가기" size={11} width={L.menuBtn.w} weight={700} color="#f3d98b" />
+            <PlateButton x={L.menuBtn.x} y={L.menuBtn.y} w={L.menuBtn.w} h={L.menuBtn.h} label="나가기" />
 
             {/* opponent hand */}
             {foe.hand.map((c, i) => {
@@ -638,6 +636,70 @@ function anyMoves(s: GameState) {
   return canUsePower(s, ME);
 }
 
+const GOLD = ['#fff6cf', '#f0cf72', '#c38f2c', '#e9c46a', '#8a5a14'];
+const GOLD_AT = [0, 0.25, 0.55, 0.7, 1];
+
+/** The battle mat's furniture: inner shadow, gilt rim, ruled border, centre line with a compass, metal corners. */
+function MatFrame({ L }: { L: Layout }) {
+  const x = L.matL, y = L.matT, w = L.matR - L.matL, h = L.matB - L.matT;
+  const rr = Skia.RRectXY(Skia.XYWHRect(x, y, w, h), 12, 12);
+  const midY = (L.rowY[0] + L.rowY[1]) / 2;
+  const corner = Skia.Path.MakeFromSVGString('M0 34V8Q0 0 8 0H34L28 6H10Q6 6 6 10V28Z')!;
+  const compass = Skia.Path.MakeFromSVGString('M0 -16L2.5 -2.5L16 0L2.5 2.5L0 16L-2.5 2.5L-16 0L-2.5 -2.5Z')!;
+  return (
+    <Group>
+      {/* inner shadow along the edges of the parchment */}
+      <Group clip={rr}>
+        <RoundedRect x={x} y={y} width={w} height={h} r={12} color="#3a2208" style="stroke" strokeWidth={14} opacity={0.55}><BlurMask blur={9} style="normal" /></RoundedRect>
+      </Group>
+      {/* ruled inner border */}
+      <RoundedRect x={x + 9} y={y + 9} width={w - 18} height={h - 18} r={8} color="#5a3a14" style="stroke" strokeWidth={0.9} opacity={0.5} />
+      <RoundedRect x={x + 13} y={y + 13} width={w - 26} height={h - 26} r={6} color="#5a3a14" style="stroke" strokeWidth={0.5} opacity={0.35} />
+      {/* centre line and compass rose */}
+      <Rect x={x + 34} y={midY - 0.5} width={w / 2 - 58} height={1} color="#5a3a14" opacity={0.5} />
+      <Rect x={x + w / 2 + 24} y={midY - 0.5} width={w / 2 - 58} height={1} color="#5a3a14" opacity={0.5} />
+      <Group transform={[{ translateX: x + w / 2 }, { translateY: midY }]} opacity={0.6}>
+        <Circle cx={0} cy={0} r={13} color="#5a3a14" style="stroke" strokeWidth={0.8} />
+        <Path path={compass} color="#5a3a1440" />
+        <Path path={compass} color="#5a3a14" style="stroke" strokeWidth={0.7} />
+      </Group>
+      {/* gilt rim with a dark outer edge */}
+      <RoundedRect x={x - 3} y={y - 3} width={w + 6} height={h + 6} r={14} color="#1a0d05" style="stroke" strokeWidth={3} />
+      <RoundedRect x={x - 0.5} y={y - 0.5} width={w + 1} height={h + 1} r={12} style="stroke" strokeWidth={2.4}>
+        <LinearGradient start={vec(0, y)} end={vec(0, y + h)} colors={GOLD} positions={GOLD_AT} />
+      </RoundedRect>
+      {/* metal corner brackets */}
+      {[[x - 4, y - 4, 1, 1], [x + w + 4, y - 4, -1, 1], [x - 4, y + h + 4, 1, -1], [x + w + 4, y + h + 4, -1, -1]].map(([cx, cy, sx, sy], i) => (
+        <Group key={i} transform={[{ translateX: cx }, { translateY: cy }, { scaleX: sx * 0.62 }, { scaleY: sy * 0.62 }]}>
+          <Path path={corner}>
+            <LinearGradient start={vec(0, 0)} end={vec(34, 34)} colors={GOLD} positions={GOLD_AT} />
+            <Shadow dx={1.5 * sx} dy={2.5 * sy} blur={2} color="#000b" />
+          </Path>
+          <Path path={corner} color="#1a1008" style="stroke" strokeWidth={1} />
+          <Circle cx={9} cy={9} r={2.4} color="#2a1606" />
+        </Group>
+      ))}
+    </Group>
+  );
+}
+
+/** A small dark plate with a gold rim and a top highlight (HUD buttons). */
+function PlateButton({ x, y, w, h, label }: { x: number; y: number; w: number; h: number; label: string }) {
+  return (
+    <Group>
+      <RoundedRect x={x} y={y} width={w} height={h} r={5}>
+        <LinearGradient start={vec(0, y)} end={vec(0, y + h)} colors={['#4a2c14', '#24140a', '#140a04']} />
+        <Shadow dx={0} dy={3} blur={4} color="#000c" />
+      </RoundedRect>
+      <RoundedRect x={x + 0.5} y={y + 0.5} width={w - 1} height={h - 1} r={4.5} style="stroke" strokeWidth={1.2}>
+        <LinearGradient start={vec(0, y)} end={vec(0, y + h)} colors={GOLD} positions={GOLD_AT} />
+      </RoundedRect>
+      <Rect x={x + 4} y={y + 2} width={w - 8} height={0.8} color="#ffffff" opacity={0.18} />
+      <Txt x={x} y={y + h / 2} centerY text={label} size={11} width={w} weight={800} color="#f3d98b" stroke={{ color: '#000', width: 2 }} />
+    </Group>
+  );
+}
+
 function MatEmblem({ faction, x, y }: { faction: string; x: number; y: number }) {
   const img = useSkImage(uiMod(`emblem_${faction}`));
   if (!img) return null;
@@ -649,7 +711,11 @@ function Objective({ L, title, goal, survive }: { L: Layout; title: string; goal
   const x = L.menuBtn.x + L.menuBtn.w + 8;
   return (
     <Group>
-      <RoundedRect x={x} y={8} width={196} height={goal ? 52 : 22} r={4} color="#0d0906" opacity={0.72} />
+      <RoundedRect x={x} y={8} width={196} height={goal ? 52 : 22} r={5}>
+        <LinearGradient start={vec(0, 8)} end={vec(0, 60)} colors={['#2a1a0cf0', '#140c06f0']} />
+        <Shadow dx={0} dy={3} blur={5} color="#000c" />
+      </RoundedRect>
+      <RoundedRect x={x + 0.5} y={8.5} width={195} height={goal ? 51 : 21} r={4.5} color="#c9a24a" style="stroke" strokeWidth={1} opacity={0.8} />
       <Txt x={x + 8} y={19} centerY text={title} size={11} width={180} weight={800} color="#f3d98b" align="left" />
       {goal && <Txt x={x + 8} y={30} text={goal} size={8.6} width={survive !== null ? 140 : 180} lineHeight={1.2} color="#e6d3a8" align="left" />}
       {survive !== null && (
@@ -686,13 +752,23 @@ function HopeBar({ p, st, L }: { p: PlayerId; st: GameState; L: Layout }) {
   const gx = (i: number) => o.x + 44 + i * (mine ? 19 : 16);
   return (
     <Group>
-      <RoundedRect x={o.x + 28} y={o.y - 11} width={(mine ? 19 : 16) * 10 + 14} height={22} r={11} color="#1a0e05" opacity={0.85} />
-      <RoundedRect x={o.x + 28} y={o.y - 11} width={(mine ? 19 : 16) * 10 + 14} height={22} r={11} color="#8a6420" style="stroke" strokeWidth={1} />
+      <RoundedRect x={o.x + 28} y={o.y - 12} width={(mine ? 19 : 16) * 10 + 16} height={24} r={12}>
+        <LinearGradient start={vec(0, o.y - 12)} end={vec(0, o.y + 12)} colors={['#05030188', '#1a0e05ee', '#2a1808ee']} />
+        <Shadow dx={0} dy={2} blur={3} color="#000a" />
+      </RoundedRect>
+      <RoundedRect x={o.x + 30} y={o.y - 10} width={(mine ? 19 : 16) * 10 + 12} height={20} r={10} color="#000" style="stroke" strokeWidth={2} opacity={0.5}><BlurMask blur={2} style="normal" /></RoundedRect>
+      <RoundedRect x={o.x + 28} y={o.y - 12} width={(mine ? 19 : 16) * 10 + 16} height={24} r={12} style="stroke" strokeWidth={1.4}>
+        <LinearGradient start={vec(0, o.y - 12)} end={vec(0, o.y + 12)} colors={GOLD} positions={GOLD_AT} />
+      </RoundedRect>
       {Array.from({ length: 10 }, (_, i) => <HopeGem key={i} x={gx(i)} y={o.y} lit={i < pl.hope} open={i < pl.maxHope} size={mine ? 0.85 : 0.7} />)}
       <Circle cx={o.x + 14} cy={o.y} r={mine ? 19 : 16}>
         <LinearGradient start={vec(o.x, o.y - 18)} end={vec(o.x, o.y + 18)} colors={['#5aa0e0', '#163c6e']} />
       </Circle>
-      <Circle cx={o.x + 14} cy={o.y} r={mine ? 19 : 16} color="#d4a94a" style="stroke" strokeWidth={2} />
+      <Circle cx={o.x + 14} cy={o.y} r={(mine ? 19 : 16) + 1} style="stroke" strokeWidth={3}>
+        <LinearGradient start={vec(o.x, o.y - 20)} end={vec(o.x, o.y + 20)} colors={GOLD} positions={GOLD_AT} />
+        <Shadow dx={0} dy={2} blur={3} color="#000b" />
+      </Circle>
+      <Circle cx={o.x + 10} cy={o.y - 7} r={mine ? 6 : 5} color="#ffffff" opacity={0.25}><BlurMask blur={3} style="normal" /></Circle>
       <Num cx={o.x + 14} cy={o.y} value={`${pl.hope}/${pl.maxHope}`} size={mine ? 12 : 10} />
     </Group>
   );
@@ -707,7 +783,11 @@ function EndButton({ L, mine, glow }: { L: Layout; mine: boolean; glow: boolean 
         <LinearGradient start={vec(0, b.y)} end={vec(0, b.y + b.h)} colors={mine ? ['#5fbf6a', '#1f6a2c'] : ['#5a5048', '#2a2420']} />
         <Shadow dx={0} dy={4} blur={6} color="#000b" />
       </RoundedRect>
-      <RoundedRect x={b.x} y={b.y} width={b.w} height={b.h} r={b.h / 2} color={mine ? '#d4f5c0' : '#8a7a68'} style="stroke" strokeWidth={1.6} />
+      <RoundedRect x={b.x + 4} y={b.y + 3} width={b.w - 8} height={b.h * 0.38} r={b.h * 0.19} color="#ffffff" opacity={mine ? 0.28 : 0.12} />
+      <RoundedRect x={b.x - 1} y={b.y - 1} width={b.w + 2} height={b.h + 2} r={b.h / 2 + 1} style="stroke" strokeWidth={2.6}>
+        <LinearGradient start={vec(0, b.y)} end={vec(0, b.y + b.h)} colors={mine ? GOLD : ['#b8b0a0', '#6a6258', '#3a342c']} positions={mine ? GOLD_AT : undefined} />
+      </RoundedRect>
+      <RoundedRect x={b.x - 3} y={b.y - 3} width={b.w + 6} height={b.h + 6} r={b.h / 2 + 3} color="#120a04" style="stroke" strokeWidth={1.6} />
       <Txt x={b.x} y={b.y + b.h / 2} centerY text={mine ? '턴 종료' : '상대 턴'} size={14} width={b.w} weight={800} color={mine ? '#fff' : '#c8b8a0'} stroke={{ color: '#0008', width: 2.5 }} letterSpacing={2} />
     </Group>
   );

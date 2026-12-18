@@ -1,4 +1,6 @@
-// Builds the favicon (SVG + 32px PNG) from one SVG design.
+// Builds the web favicon and the mobile app icons from one SVG design.
+// The favicon is a framed tile; app icons are full-bleed (iOS and Android cut their own shape out of the square,
+// so any frame drawn at the edge would be clipped) with the motif kept inside every mask's safe zone.
 // usage: node scripts/gen-icons.mjs
 import sharp from 'sharp';
 import { writeFileSync } from 'node:fs';
@@ -59,7 +61,23 @@ const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs
   ${motif}
 </svg>`;
 
+/** Full-bleed leather square with the motif scaled by k about the centre (motif's visual centre sits at y≈30). */
+const bleed = (k, withGround = true) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}
+  ${withGround ? `<rect width="64" height="64" fill="url(#leather)"/><rect width="64" height="64" fill="#fff" filter="url(#grain)"/>
+  <rect width="64" height="64" fill="url(#vignette)"/>` : ''}
+  <g transform="translate(32 32) scale(${k}) translate(-32 -30)">${motif}</g>
+</svg>`.replace('</defs>', `<radialGradient id="vignette" cx="50%" cy="45%" r="70%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>`);
+
 writeFileSync('public/favicon.svg', tile);
 const png = (src, size, out) => sharp(Buffer.from(src), { density: Math.ceil((size / 64) * 72 * 1.5) }).resize(size, size).png().toFile(out);
 await png(tile, 32, 'public/favicon-32.png');
+const M = 'mobile/assets/';
+// iOS rounds ~22% off the corners: motif at 78% keeps clear of them
+await sharp(Buffer.from(bleed(0.78)), { density: 1700 }).resize(1024, 1024).flatten({ background: '#1a1008' }).png().toFile(M + 'icon.png');
+// Android adaptive: 108dp layers, only the central 66dp circle is guaranteed visible → motif at 58%
+await png(bleed(0.58, false), 1024, M + 'android-icon-foreground.png');
+await png(bleed(0.58, false), 1024, M + 'android-icon-monochrome.png');
+await sharp(Buffer.from(bleed(0.0001).replace(/<g transform[^]*?<\/g>\n<\/svg>/, '</svg>')), { density: 1700 }).resize(1024, 1024).png().toFile(M + 'android-icon-background.png');
+await png(bleed(0.9, false), 1024, M + 'splash-icon.png');
+await png(tile, 48, M + 'favicon.png');
 console.log('icons written');

@@ -111,3 +111,21 @@ export const Num = memo(function Num({ cx, cy, value, size, color = '#fff' }: { 
       stroke={{ color: '#000', width: size * 0.2 }} />
   );
 });
+
+/** Gold-leaf lettering (vertical metal gradient, dark outline and a cast shadow), centred in a box. */
+export function goldParagraph(text: string, size: number, width: number, letterSpacing = 0, colors = ['#fff3c4', '#f0cd6a', '#c38f2c', '#8a5a20']) {
+  if (!FM) return null;
+  const key = `gold|${text}|${size}|${width}|${letterSpacing}|${colors.join()}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const paint = Skia.Paint();
+  paint.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: 0 }, { x: 0, y: size * 1.15 }, colors.map((c) => Skia.Color(c)), null, 0));
+  const pb = Skia.ParagraphBuilder.Make({ textAlign: TextAlign.Center }, FM);
+  pb.pushStyle({ fontFamilies: ['Myeongjo'], fontSize: size, fontStyle: { weight: 800 }, letterSpacing, color: Skia.Color('#f0cd6a') }, paint);
+  pb.addText(text);
+  pb.pop();
+  const p = pb.build();
+  p.layout(width);
+  cache.set(key, p);
+  return p;
+}

@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Canvas, Path, Skia } from '@shopify/react-native-skia';
 import {
   CARDS, DECKS, DECK_SIZE, FACTION_NAME, artKeyOfHero, card, deckProblems, hero, maxCopies, poolFor,
   type CardDef, type DeckDef, type Difficulty, type PlayerId,
@@ -23,6 +25,25 @@ const ENAMEL: Record<string, [string, string]> = {
   gondor: ['#2f4a6a', '#14202f'], elves: ['#3f6434', '#182a14'], mordor: ['#7a1d14', '#2a0705'], isengard: ['#4a4d53', '#1a1b1e'],
   dwarves: ['#6a4418', '#2a1806'], shire: ['#55652a', '#222a10'], neutral: ['#6e4a22', '#2c1a08'],
 };
+
+const UI_EMBLEM: Record<string, number> = {
+  gondor: require('../../assets/ui/emblem_gondor.webp'), elves: require('../../assets/ui/emblem_elves.webp'),
+  mordor: require('../../assets/ui/emblem_mordor.webp'), isengard: require('../../assets/ui/emblem_isengard.webp'),
+  dwarves: require('../../assets/ui/emblem_dwarves.webp'), shire: require('../../assets/ui/emblem_shire.webp'),
+  neutral: require('../../assets/ui/emblem_neutral.webp'),
+};
+/** Swallow-tailed end of a faction banner, with a gold edge. */
+function BannerTail({ color, on }: { color: string; on: boolean }) {
+  const w = 128, h = 16;
+  const p = Skia.Path.MakeFromSVGString(`M0 0H${w}V${h}L${w / 2} 3L0 ${h}Z`)!;
+  const edge = Skia.Path.MakeFromSVGString(`M0.7 0V${h - 0.7}L${w / 2} 3.5L${w - 0.7} ${h - 0.7}V0`)!;
+  return (
+    <Canvas style={{ width: w, height: h, marginTop: -1.5 }} pointerEvents="none">
+      <Path path={p} color={color} />
+      <Path path={edge} color={on ? '#f3d98b' : '#b8862e'} style="stroke" strokeWidth={1.5} />
+    </Canvas>
+  );
+}
 
 export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; onStart: (c: VersusChoice) => void; onDecks: () => void }) {
   const { decks } = useData();
@@ -59,14 +80,24 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
             const hid = on ? myHero : d.heroes[0];
             return (
               <Pressable key={d.id} onPress={() => { sfx('click'); setMine(d); setMyHero(d.heroes[0]); setList('default'); }}
-                style={[vs.banner, { backgroundColor: ENAMEL[d.faction][1], borderColor: on ? C.gold : '#2a1606' }, on && vs.bannerOn]}>
-                <Image source={ART[artKeyOfHero(hid)] ?? ART.hope_spark} style={vs.bannerArt} />
-                <View style={[vs.bannerBand, { backgroundColor: ENAMEL[d.faction][0] }]}>
+                style={[vs.bannerWrap, on && vs.bannerWrapOn]}>
+                <View style={[vs.banner, on && vs.bannerOn]}>
+                  <LinearGradient colors={[ENAMEL[d.faction][0], ENAMEL[d.faction][1]]} style={StyleSheet.absoluteFill} />
+                  <View>
+                    <Image source={ART[artKeyOfHero(hid)] ?? ART.hope_spark} style={vs.bannerArt} />
+                    <LinearGradient colors={['#00000000', '#00000000', ENAMEL[d.faction][0]]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+                  </View>
+                  <View style={vs.medal}>
+                    <LinearGradient colors={[ENAMEL[d.faction][0], ENAMEL[d.faction][1]]} style={[StyleSheet.absoluteFill, { borderRadius: 18 }]} />
+                    <Image source={UI_EMBLEM[d.faction]} style={vs.medalImg} tintColor="#f3d98b" />
+                  </View>
                   <Text style={vs.bannerName} numberOfLines={1}>{d.name}</Text>
                   <Text style={vs.bannerFaction}>{FACTION_NAME[d.faction]}</Text>
+                  <View style={vs.goldLine} />
+                  <View style={vs.stylePill}><Text style={vs.bannerStyle}>{d.style}</Text></View>
+                  <Text style={vs.bannerBlurb} numberOfLines={4}>{d.blurb}</Text>
                 </View>
-                <Text style={vs.bannerStyle}>{d.style}</Text>
-                <Text style={vs.bannerBlurb} numberOfLines={4}>{d.blurb}</Text>
+                <BannerTail color={ENAMEL[d.faction][1]} on={on} />
               </Pressable>
             );
           })}
@@ -88,7 +119,9 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
             {mine.heroes.map((h) => {
               const H = hero(h); const on = myHero === h;
               return (
-                <Pressable key={h} onPress={() => { sfx('click'); setMyHero(h); }} style={[vs.heroCard, on && vs.heroOn]}>
+                <Pressable key={h} onPress={() => { sfx('click'); setMyHero(h); }} style={({ pressed }) => [vs.heroCard, on && vs.heroOn, pressed && { transform: [{ translateY: 1 }] }]}>
+                  {on && <LinearGradient colors={['#5a3a18', '#2a1a08']} style={[StyleSheet.absoluteFill, { borderRadius: 5 }]} />}
+                  {!on && <LinearGradient colors={['#fbf1d8', '#e3cd9a']} style={[StyleSheet.absoluteFill, { borderRadius: 5 }]} />}
                   <Image source={ART[H.art] ?? ART[artKeyOfHero(h)]} style={vs.heroImg} />
                   <View style={{ flex: 1 }}>
                     <Text style={[vs.heroName, on && { color: C.gold }]}>{H.name}</Text>
@@ -312,21 +345,30 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
 
 const vs = StyleSheet.create({
   banners: { paddingHorizontal: 12, paddingVertical: 6, gap: 8, alignItems: 'flex-start' },
-  banner: { width: 128, height: 232, borderRadius: 4, overflow: 'hidden', borderWidth: 2 },
-  bannerOn: { transform: [{ translateY: -3 }], shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-  bannerArt: { width: '100%', height: 96 },
-  bannerBand: { paddingVertical: 6, alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#0006' },
-  bannerName: { fontFamily: F.x, fontSize: 14, color: C.gold, letterSpacing: 1 },
-  bannerFaction: { fontFamily: F.r, fontSize: 10.5, color: '#e6d3a8', marginTop: 1 },
-  bannerStyle: { fontFamily: F.b, fontSize: 9.5, color: '#f3d98bcc', textAlign: 'center', marginTop: 6 },
-  bannerBlurb: { fontFamily: F.r, fontSize: 10, lineHeight: 14, color: '#e6d3a8', textAlign: 'center', paddingHorizontal: 7, marginTop: 4 },
-  heroCard: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 6, borderRadius: 4, borderWidth: 1, borderColor: '#6b461266', backgroundColor: '#0001' },
-  heroOn: { backgroundColor: '#3a2410', borderColor: C.gold2 },
-  heroImg: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.gold2 },
+  bannerWrap: { width: 128, alignItems: 'center', marginTop: 6, boxShadow: '0 10px 16px #00000080' },
+  bannerWrapOn: { transform: [{ translateY: -6 }], boxShadow: '0 16px 22px #000000b0' },
+  banner: { width: 128, height: 226, borderRadius: 3, overflow: 'hidden', borderWidth: 1.5, borderColor: '#b8862e',
+    boxShadow: 'inset 0 0 0 1.5px #2a1606, inset 0 1px 0 #ffffff33' },
+  bannerOn: { borderColor: '#f3d98b', boxShadow: 'inset 0 0 0 1.5px #2a1606, inset 0 0 14px #f3d98b55' },
+  bannerArt: { width: '100%', height: 92 },
+  medal: { alignSelf: 'center', marginTop: -20, width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: '#d4a94a', alignItems: 'center', justifyContent: 'center',
+    boxShadow: '0 0 0 1.5px #2a1606, 0 3px 6px #000000c0' },
+  medalImg: { width: 22, height: 22 },
+  bannerName: { fontFamily: F.x, fontSize: 14, color: C.gold, letterSpacing: 1, textAlign: 'center', marginTop: 4,
+    textShadowColor: '#000', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  bannerFaction: { fontFamily: F.r, fontSize: 10.5, color: '#e6d3a8', marginTop: 1, textAlign: 'center' },
+  goldLine: { height: 1, marginHorizontal: 18, marginTop: 5, backgroundColor: '#c9a24a77' },
+  stylePill: { alignSelf: 'center', marginTop: 5, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 9, borderWidth: 1, borderColor: '#c9a24a77', backgroundColor: '#00000044' },
+  bannerStyle: { fontFamily: F.b, fontSize: 9, color: '#f3d98bdd', textAlign: 'center' },
+  bannerBlurb: { fontFamily: F.r, fontSize: 9.8, lineHeight: 14, color: '#e6d3a8', textAlign: 'center', paddingHorizontal: 7, marginTop: 5 },
+  heroCard: { flexDirection: 'row', gap: 9, alignItems: 'center', padding: 7, borderRadius: 5, borderWidth: 1, borderColor: '#6b4612',
+    boxShadow: '0 2px 0 #6b461266, 0 3px 6px #00000033, inset 0 1px 0 #ffffffaa' },
+  heroOn: { borderColor: '#d4a94a', boxShadow: '0 0 0 1px #2a1606, 0 4px 10px #00000080, inset 0 1px 0 #ffffff26' },
+  heroImg: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#d4a94a', boxShadow: '0 0 0 1.5px #2a1606, 0 2px 5px #000000a0' },
   heroName: { fontFamily: F.x, fontSize: 14, color: C.ink },
   heroPower: { fontFamily: F.r, fontSize: 10.5, lineHeight: 14, color: C.ink2 },
-  startRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 'auto', marginBottom: 12, marginLeft: 14, marginRight: 6,
-    padding: 8, backgroundColor: '#0001', borderRadius: 5, borderWidth: 1, borderColor: '#6b461244' },
+  startRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 'auto', marginBottom: 14, marginLeft: 14, marginRight: 6,
+    padding: 9, backgroundColor: '#5a3a1414', borderRadius: 6, borderWidth: 1, borderColor: '#6b461255', boxShadow: 'inset 0 2px 6px #00000033, 0 1px 0 #fff8e6aa' },
   summary: { fontFamily: F.x, fontSize: 14, color: C.ink },
   summarySub: { fontFamily: F.r, fontSize: 11, color: C.ink2, marginTop: 2 },
   peekBg: { flex: 1, backgroundColor: '#000d', justifyContent: 'center', gap: 12 },
@@ -335,30 +377,36 @@ const vs = StyleSheet.create({
   peekHint: { fontFamily: F.r, fontSize: 11, color: '#c9b48a', textAlign: 'center' },
 });
 const fg = StyleSheet.create({
-  box: { flexDirection: 'row', gap: 1, backgroundColor: '#6b461266', borderWidth: 1, borderColor: C.brown, borderRadius: 4, overflow: 'hidden' },
+  box: { flexDirection: 'row', gap: 1, backgroundColor: '#6b461266', borderWidth: 1, borderColor: C.brown, borderRadius: 5, overflow: 'hidden',
+    boxShadow: '0 2px 0 #6b461255, 0 3px 6px #00000033' },
   grid: { flex: 1, gap: 1 },
   row: { flexDirection: 'row', gap: 1 },
-  cell: { backgroundColor: '#e9d6ac', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 3 },
+  cell: { backgroundColor: '#efdfb8', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 3, boxShadow: 'inset 0 1px 0 #ffffffaa, inset 0 -1px 0 #6b461222' },
   random: { width: 58 },
   flex: { flex: 1 },
-  on: { backgroundColor: '#3a2410' },
+  on: { backgroundColor: '#3a2410', boxShadow: 'inset 0 2px 5px #000000aa, inset 0 0 0 1px #c9a24a55' },
   text: { fontFamily: F.b, fontSize: 12, color: C.ink },
   textOn: { color: C.gold },
 });
 const db = StyleSheet.create({
-  side: { backgroundColor: '#0001', borderWidth: 1, borderColor: '#6b461266', borderRadius: 5, padding: 8, marginBottom: 8 },
-  chip: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 3, borderWidth: 1, borderColor: '#6b461288', maxWidth: 130 },
-  chipOn: { backgroundColor: '#3a2410' },
+  side: { backgroundColor: '#5a3a1414', borderWidth: 1, borderColor: '#6b461266', borderRadius: 6, padding: 9, marginBottom: 12,
+    boxShadow: 'inset 0 2px 6px #00000033, 0 1px 0 #fff8e6aa' },
+  chip: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 4, borderWidth: 1, borderColor: '#6b461299', maxWidth: 130, backgroundColor: '#f6e8c8',
+    boxShadow: '0 1px 0 #6b461255, inset 0 1px 0 #ffffffaa' },
+  chipOn: { backgroundColor: '#3a2410', borderColor: '#c9a24a', boxShadow: 'inset 0 2px 4px #000000aa' },
   chipText: { fontFamily: F.b, fontSize: 11, color: C.ink },
-  name: { fontFamily: F.x, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.brown, backgroundColor: '#fff8e8aa', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 3, marginVertical: 6 },
+  name: { fontFamily: F.x, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.brown, backgroundColor: '#fffaf0', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginVertical: 6,
+    boxShadow: 'inset 0 2px 4px #00000040' },
   curve: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 48, marginTop: 6 },
   bar: { width: 16, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  barFill: { width: 12, backgroundColor: '#8a5a1c', borderRadius: 2 },
+  barFill: { width: 12, backgroundColor: '#8a5a1c', borderRadius: 2, borderWidth: 1, borderColor: '#4a2a0c', boxShadow: 'inset 0 1px 0 #ffffff44' },
   barLabel: { fontFamily: F.latin, fontSize: 8, color: C.ink2 },
   count: { marginLeft: 'auto', fontFamily: F.latin, fontWeight: '700', fontSize: 20, color: C.ink },
   list: { flex: 1, marginTop: 6, borderTopWidth: 1, borderTopColor: '#6b461244' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 6, marginTop: 3, borderRadius: 3, backgroundColor: '#2a1a0a' },
-  rowCost: { width: 20, textAlign: 'center', fontFamily: F.latin, fontWeight: '700', fontSize: 12, color: '#bfe3ff' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 4, paddingHorizontal: 5, marginTop: 3, borderRadius: 4, backgroundColor: '#2a1a0a',
+    borderWidth: 1, borderColor: '#000', boxShadow: 'inset 0 1px 0 #ffffff1f, 0 2px 3px #00000055' },
+  rowCost: { width: 20, height: 20, lineHeight: 19, borderRadius: 10, overflow: 'hidden', textAlign: 'center', fontFamily: F.latin, fontWeight: '700', fontSize: 11.5,
+    color: '#fff', backgroundColor: '#1f4f8a', borderWidth: 1, borderColor: '#bfe3ff99' },
   rowName: { flex: 1, fontFamily: F.b, fontSize: 12, color: '#f3e8cc' },
   rowN: { fontFamily: F.latin, fontSize: 11, color: C.gold },
   empty: { fontFamily: F.r, fontSize: 11, color: C.ink2, marginTop: 10, lineHeight: 16 },
