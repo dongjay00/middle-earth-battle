@@ -6,11 +6,14 @@ import './story/chapters';
 import './styles.css';
 import App from './ui/App';
 import { MapArt } from './ui/MapArt';
+import { AppExport } from './ui/AppExport';
 
 // `#mapexport` renders only the antique map at 1600×900 so it can be captured to public/art/map_world.jpg
 const exportMap = location.hash === '#mapexport';
+// `#appexport` renders text-free card/board chrome for the mobile app's art export (scripts/export-app-art.mjs)
+const exportApp = location.hash === '#appexport';
 createRoot(document.getElementById('root')!).render(
-  exportMap ? <div style={{ width: 1600, height: 900, position: 'absolute', left: 0, top: 0 }}><MapArt /></div> : <App />,
+  exportApp ? <AppExport /> : exportMap ? <div style={{ width: 1600, height: 900, position: 'absolute', left: 0, top: 0 }}><MapArt /></div> : <App />,
 );
 
 // The PWA was removed. Devices that installed it still run its service worker, which now unregisters
