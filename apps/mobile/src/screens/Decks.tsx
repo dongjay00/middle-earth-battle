@@ -26,6 +26,9 @@ const ENAMEL: Record<string, [string, string]> = {
   dwarves: ['#6a4418', '#2a1806'], shire: ['#55652a', '#222a10'], neutral: ['#6e4a22', '#2c1a08'],
 };
 
+/** Banner width: wide enough that every faction blurb (up to ~45 characters) fits in 4–5 lines. */
+const BANNER_W = 138;
+
 const UI_EMBLEM: Record<string, number> = {
   gondor: require('../../assets/ui/emblem_gondor.webp'), elves: require('../../assets/ui/emblem_elves.webp'),
   mordor: require('../../assets/ui/emblem_mordor.webp'), isengard: require('../../assets/ui/emblem_isengard.webp'),
@@ -34,7 +37,7 @@ const UI_EMBLEM: Record<string, number> = {
 };
 /** Swallow-tailed end of a faction banner, with a gold edge. */
 function BannerTail({ color, on }: { color: string; on: boolean }) {
-  const w = 128, h = 16;
+  const w = BANNER_W, h = 16;
   const p = Skia.Path.MakeFromSVGString(`M0 0H${w}V${h}L${w / 2} 3L0 ${h}Z`)!;
   const edge = Skia.Path.MakeFromSVGString(`M0.7 0V${h - 0.7}L${w / 2} 3.5L${w - 0.7} ${h - 0.7}V0`)!;
   return (
@@ -47,6 +50,11 @@ function BannerTail({ color, on }: { color: string; on: boolean }) {
 
 export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; onStart: (c: VersusChoice) => void; onDecks: () => void }) {
   const { decks } = useData();
+  const { height: winH } = useWindowDimensions();
+  // the text block needs ~142pt; the picture takes what is left, so banner (with its tail) and the start row
+  // always fit one above the other, from a 375pt-tall phone up
+  const bannerH = Math.min(236, Math.max(200, winH - 178));
+  const artH = bannerH - 142;
   const ready = decks.filter((d) => deckProblems(d).length === 0);
   const [mine, setMine] = useState<DeckDef>(DECKS[0]);
   const [myHero, setMyHero] = useState(DECKS[0].heroes[0]);
@@ -81,10 +89,10 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
             return (
               <Pressable key={d.id} onPress={() => { sfx('click'); setMine(d); setMyHero(d.heroes[0]); setList('default'); }}
                 style={[vs.bannerWrap, on && vs.bannerWrapOn]}>
-                <View style={[vs.banner, on && vs.bannerOn]}>
+                <View style={[vs.banner, { height: bannerH }, on && vs.bannerOn]}>
                   <LinearGradient colors={[ENAMEL[d.faction][0], ENAMEL[d.faction][1]]} style={StyleSheet.absoluteFill} />
                   <View>
-                    <Image source={ART[artKeyOfHero(hid)] ?? ART.hope_spark} style={vs.bannerArt} />
+                    <Image source={ART[artKeyOfHero(hid)] ?? ART.hope_spark} style={[vs.bannerArt, { height: artH }]} />
                     <LinearGradient colors={['#00000000', '#00000000', ENAMEL[d.faction][0]]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
                   </View>
                   <View style={vs.medal}>
@@ -95,7 +103,7 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
                   <Text style={vs.bannerFaction}>{FACTION_NAME[d.faction]}</Text>
                   <View style={vs.goldLine} />
                   <View style={vs.stylePill}><Text style={vs.bannerStyle}>{d.style}</Text></View>
-                  <Text style={vs.bannerBlurb} numberOfLines={4}>{d.blurb}</Text>
+                  <Text style={vs.bannerBlurb}>{d.blurb}</Text>
                 </View>
                 <BannerTail color={ENAMEL[d.faction][1]} on={on} />
               </Pressable>
@@ -109,7 +117,7 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
                 상대 {foeDeck ? `${FACTION_NAME[foeDeck.faction]}${foeHero !== 'random' ? ` · ${hero(foeHero).name}` : ''}` : '무작위'} · {diff === 'easy' ? '쉬움' : diff === 'normal' ? '보통' : '어려움'} · 체력 {hp}
               </Text>
             </View>
-            <Btn label="전투 시작" primary onPress={start} style={{ paddingHorizontal: 30 }} />
+            <Btn label="전투 시작" primary onPress={start} style={{ paddingHorizontal: 30, paddingVertical: 9 }} />
           </View>
         </View>
         {/* options */}
@@ -345,12 +353,12 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
 
 const vs = StyleSheet.create({
   banners: { paddingHorizontal: 12, paddingVertical: 6, gap: 8, alignItems: 'flex-start' },
-  bannerWrap: { width: 128, alignItems: 'center', marginTop: 6, boxShadow: '0 10px 16px #00000080' },
+  bannerWrap: { width: BANNER_W, alignItems: 'center', marginTop: 6, boxShadow: '0 10px 16px #00000080' },
   bannerWrapOn: { transform: [{ translateY: -6 }], boxShadow: '0 16px 22px #000000b0' },
-  banner: { width: 128, height: 226, borderRadius: 3, overflow: 'hidden', borderWidth: 1.5, borderColor: '#b8862e',
+  banner: { width: BANNER_W, borderRadius: 3, overflow: 'hidden', borderWidth: 1.5, borderColor: '#b8862e',
     boxShadow: 'inset 0 0 0 1.5px #2a1606, inset 0 1px 0 #ffffff33' },
   bannerOn: { borderColor: '#f3d98b', boxShadow: 'inset 0 0 0 1.5px #2a1606, inset 0 0 14px #f3d98b55' },
-  bannerArt: { width: '100%', height: 92 },
+  bannerArt: { width: '100%' },
   medal: { alignSelf: 'center', marginTop: -20, width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: '#d4a94a', alignItems: 'center', justifyContent: 'center',
     boxShadow: '0 0 0 1.5px #2a1606, 0 3px 6px #000000c0' },
   medalImg: { width: 22, height: 22 },
@@ -360,15 +368,15 @@ const vs = StyleSheet.create({
   goldLine: { height: 1, marginHorizontal: 18, marginTop: 5, backgroundColor: '#c9a24a77' },
   stylePill: { alignSelf: 'center', marginTop: 5, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 9, borderWidth: 1, borderColor: '#c9a24a77', backgroundColor: '#00000044' },
   bannerStyle: { fontFamily: F.b, fontSize: 9, color: '#f3d98bdd', textAlign: 'center' },
-  bannerBlurb: { fontFamily: F.r, fontSize: 9.8, lineHeight: 14, color: '#e6d3a8', textAlign: 'center', paddingHorizontal: 7, marginTop: 5 },
+  bannerBlurb: { fontFamily: F.r, fontSize: 9.6, lineHeight: 13.2, color: '#e6d3a8', textAlign: 'center', paddingHorizontal: 6, marginTop: 5 },
   heroCard: { flexDirection: 'row', gap: 9, alignItems: 'center', padding: 7, borderRadius: 5, borderWidth: 1, borderColor: '#6b4612',
     boxShadow: '0 2px 0 #6b461266, 0 3px 6px #00000033, inset 0 1px 0 #ffffffaa' },
   heroOn: { borderColor: '#d4a94a', boxShadow: '0 0 0 1px #2a1606, 0 4px 10px #00000080, inset 0 1px 0 #ffffff26' },
   heroImg: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#d4a94a', boxShadow: '0 0 0 1.5px #2a1606, 0 2px 5px #000000a0' },
   heroName: { fontFamily: F.x, fontSize: 14, color: C.ink },
   heroPower: { fontFamily: F.r, fontSize: 10.5, lineHeight: 14, color: C.ink2 },
-  startRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 'auto', marginBottom: 14, marginLeft: 14, marginRight: 6,
-    padding: 9, backgroundColor: '#5a3a1414', borderRadius: 6, borderWidth: 1, borderColor: '#6b461255', boxShadow: 'inset 0 2px 6px #00000033, 0 1px 0 #fff8e6aa' },
+  startRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 'auto', marginBottom: 10, marginLeft: 14, marginRight: 6,
+    paddingVertical: 6, paddingHorizontal: 9, backgroundColor: '#5a3a1414', borderRadius: 6, borderWidth: 1, borderColor: '#6b461255', boxShadow: 'inset 0 2px 6px #00000033, 0 1px 0 #fff8e6aa' },
   summary: { fontFamily: F.x, fontSize: 14, color: C.ink },
   summarySub: { fontFamily: F.r, fontSize: 11, color: C.ink2, marginTop: 2 },
   peekBg: { flex: 1, backgroundColor: '#000d', justifyContent: 'center', gap: 12 },
