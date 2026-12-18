@@ -77,9 +77,20 @@ sh scripts/build-android-release.sh     # → mobile/dist/middle-earth-battle-<�
 
 ### iOS
 
-애플 정책상 서명되지 않은 앱은 아이폰에 설치되지 않아 GitHub에서 바로 받아 설치할 수 없습니다.
-Apple Developer Program(유료) 계정이 있으면 `npx eas-cli build -p ios` 후 TestFlight로 배포할 수 있습니다.
-개발 중에는 Expo Go로 실행합니다.
+릴리스에 **서명 안 된 IPA** (`middle-earth-battle-<버전>-unsigned.ipa`)가 있습니다. 아이폰은 서명되지 않은 앱을 그대로
+설치하지 않으므로, AltStore · SideStore · Sideloadly 같은 사이드로딩 도구로 자신의 Apple ID로 서명해 설치합니다.
+무료 Apple ID로 설치한 앱은 7일마다 다시 갱신해야 합니다.
+
+빌드 (최초 한 번 `brew install ruby`와 CocoaPods 설치가 필요합니다. 스크립트 머리말 참고):
+
+```bash
+cd mobile
+sh scripts/build-ios-ipa.sh             # → mobile/dist/middle-earth-battle-<버전>-unsigned.ipa
+```
+
+본인 아이폰에 바로 넣으려면: 아이폰을 맥에 연결하고 `npx expo run:ios --device --configuration Release`
+(Xcode에서 본인 Apple ID 팀을 고르면 무료로 서명됩니다. 7일 제한 동일).
+Apple Developer Program(유료) 계정이 있으면 `npx eas-cli build -p ios` 후 TestFlight로 정식 배포할 수 있습니다.
 
 ## 버전
 
