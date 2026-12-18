@@ -5,7 +5,7 @@ import type { PlayerId } from './shared';
 export const H = 400;
 /** Size of pieces, as scale factors of their native unit boxes. */
 export const S = {
-  unit: 0.56,     // 112×140 → 63×78
+  unit: 0.6,      // 112×140 → 67×84 (stats stay legible on a phone)
   hero: 0.5,      // 170 → 85
   power: 0.52,    // 78 → 41
   hand: 0.56,     // card 150×210 → 84×118
@@ -39,7 +39,7 @@ export function makeLayout(W: number, insetL = 0, insetR = 0): Layout {
   return {
     W, matL, matR, matT, matB, boardCx,
     // [player 0 (me), player 1 (foe)]
-    rowY: [234, 148],
+    rowY: [236, 146],
     heroPos: [{ x: cx, y: 318 }, { x: cx, y: 50 }],
     powerPos: [{ x: cx + 74, y: 322 }, { x: cx + 74, y: 46 }],
     locPos: [{ x: cx - 80, y: 320 }, { x: cx - 80, y: 48 }],
@@ -47,7 +47,7 @@ export function makeLayout(W: number, insetL = 0, insetR = 0): Layout {
     hopePos: [{ x: 14 + insetL, y: 380 }, { x: W - 250 - insetR, y: 22 }],
     endBtn: { x: W - 106 - insetR, y: 172, w: 96, h: 40 },
     menuBtn: { x: 10 + insetL, y: 10, w: 56, h: 26 },
-    unitStep: Math.min(72, (matR - matL - 20) / 7),
+    unitStep: Math.min(76, (matR - matL - 16) / 7),
   };
 }
 

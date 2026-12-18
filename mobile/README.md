@@ -13,6 +13,7 @@ npx expo start          # i: iOS 시뮬레이터, a: 안드로이드 에뮬레�
 개발 모드 바로가기 (Expo Go):
 - `exp://127.0.0.1:8081/--/?auto=battle&me=gondor&foe=mordor`: 곧바로 대전
 - `...?auto=demo&me=elves&foe=dwarves`: 양쪽 모두 AI가 두는 관전 모드 (화면·애니메이션 확인용)
+- `...?auto=chapter&ch=helm`: 스토리 장을 AI가 대신 진행 · `?auto=intro&ch=helm`: 대화 장면 · `?auto=story|versus|decks|collection|credits`
 
 ## 구조
 
@@ -38,14 +39,48 @@ node scripts/webp-app-art.mjs
 node mobile/scripts/gen-registry.mjs          # 이미지 목록 갱신
 ```
 
+소리를 바꿨다면 (웹 `src/ui/sound.ts`의 합성 방식을 그대로 렌더링):
+
+```bash
+sh scripts/run-ego.sh scripts/render-app-audio.mjs mobile/assets/sfx
+```
+
 ## 조작
 
-- 손패를 끌어 전장에 놓기 (하수인은 놓는 자리 사이로 끼워짐, 대상이 필요하면 이어서 대상 터치)
-- 손패를 짧게 터치하면 크게 보기
+- 손패를 누르면 카드가 크게 올라오고, 누른 채 옆으로 밀면 손패를 훑어봅니다
+- 위로 끌어 전장에 놓기 (하수인은 놓는 자리 사이로 끼워짐, 대상이 필요하면 이어서 대상 터치)
 - 내 하수인에서 끌어 공격 대상에 놓기
 - 영웅 능력 동전 터치 · 턴 종료 버튼 터치
-- 전장의 하수인을 터치하면 카드 확대
+- 전장의 하수인을 터치하면 카드 확대, 영웅을 터치하면 영웅 능력과 타락·덱 정보
 
-## 1단계 범위
+## 기능
 
-메뉴 → 1인 대전(진영·영웅·난이도) → 대전 전체. 스토리, 카드 도감, 덱 편집기, 사운드는 다음 단계입니다.
+웹과 같습니다: 스토리 15장(지도·대화·장별 규칙·진행 저장), 1인 대전(상대 진영·영웅, 난이도, 선공, 체력, 내 덱),
+덱 편집기, 카드 도감, 그림 출처, 효과음·배경 음악, 전적. 온라인 대전은 웹과 마찬가지로 다음 단계입니다.
+
+## 설치 파일 (릴리스)
+
+### 안드로이드
+
+[GitHub Releases](https://github.com/dongjay00/middle-earth-battle/releases/latest)에서 `middle-earth-battle-<버전>.apk`를 받습니다.
+휴대폰에서 파일을 열면 "출처를 알 수 없는 앱" 설치를 한 번 허용하라고 묻습니다. 64비트(arm64) 기기용입니다.
+
+빌드:
+
+```bash
+cd mobile
+sh scripts/build-android-release.sh     # → mobile/dist/middle-earth-battle-<버전>.apk
+```
+
+서명 키는 저장소 밖 `~/.config/middle-earth-battle/`에 있습니다 (`release.jks`, `keystore.properties`).
+**반드시 백업하세요.** 안드로이드는 같은 키로 서명한 APK만 기존 설치 위에 업데이트로 받아 줍니다.
+
+### iOS
+
+애플 정책상 서명되지 않은 앱은 아이폰에 설치되지 않아 GitHub에서 바로 받아 설치할 수 없습니다.
+Apple Developer Program(유료) 계정이 있으면 `npx eas-cli build -p ios` 후 TestFlight로 배포할 수 있습니다.
+개발 중에는 Expo Go로 실행합니다.
+
+## 버전
+
+`app.json`의 `version`(웹 `package.json`과 같은 번호)과 스토어 빌드 번호 `ios.buildNumber`, `android.versionCode`를 함께 올립니다.

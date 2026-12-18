@@ -234,9 +234,13 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
   }, [busy, ready, result, view]);
 
   // ── input ──────────────────────────────────────────────────
-  const [mode, setMode] = useState<Mode>({ k: 'idle' });
-  const modeRef = useRef(mode); modeRef.current = mode;
-  const [insertAt, setInsertAt] = useState<number | null>(null);
+  const [mode, setModeState] = useState<Mode>({ k: 'idle' });
+  const modeRef = useRef(mode);
+  // touch events can arrive faster than React re-renders: keep the ref in step immediately
+  const setMode = (m: Mode) => { modeRef.current = m; setModeState(m); };
+  const insertRef = useRef<number | null>(null);
+  const [insertAt, setInsertAtState] = useState<number | null>(null);
+  const setInsertAt = (v: number | null) => { insertRef.current = v; setInsertAtState(v); };
   const [hoverRef, setHoverRef] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ cardId: string; x: number } | null>(null);
   const [heroInfo, setHeroInfo] = useState<PlayerId | null>(null);
@@ -259,7 +263,7 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
       const b = view.players[p].board;
       for (let i = 0; i < b.length; i++) {
         const q = unitXY(L, p, i, b.length);
-        if (Math.abs(x - q.x) < 34 && Math.abs(y - q.y) < 42) return { kind: 'unit', uid: b[i].uid };
+        if (Math.abs(x - q.x) < 36 && Math.abs(y - q.y) < 44) return { kind: 'unit', uid: b[i].uid };
       }
       const h = L.heroPos[p];
       if (Math.hypot(x - h.x, y - h.y) < 42) return { kind: 'hero', player: p };
@@ -332,13 +336,13 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
         return;
       }
       if (!m.dragging) { setMode({ ...m, dragging: true }); sfx('whoosh', 0.4); }
-      if (m.dragging || m.sy - y > 14) {
+      {
         const hc = view.players[ME].hand.find((h) => h.uid === m.uid);
         const overBoard = y < L.matB + 6;
         if (hc && card(hc.cardId).type === 'unit' && overBoard) {
           const at = insertIndex(L, x, view.players[ME].board.length);
-          if (at !== insertAt) setInsertAt(at);
-        } else if (insertAt !== null) setInsertAt(null);
+          if (at !== insertRef.current) setInsertAt(at);
+        } else if (insertRef.current !== null) setInsertAt(null);
       }
     } else if (m.k === 'aim') {
       const r = hitRef(x, y);
@@ -352,9 +356,12 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
     setHoverRef(null);
     if (m.k === 'hand') {
       const hc = view.players[ME].hand.find((h) => h.uid === m.uid);
-      if (!m.dragging || !hc) { setMode({ k: 'idle' }); setInsertAt(null); return; }
+      // a quick flick can end before any move event was handled: judge by where the finger was lifted too
+      const dragged = m.dragging || m.sy - y > 40;
+      if (!dragged || !hc) { setMode({ k: 'idle' }); setInsertAt(null); return; }
       const def = card(hc.cardId);
-      const pos = def.type === 'unit' ? insertAt ?? undefined : undefined;
+      const at = insertRef.current ?? insertIndex(L, x, view.players[ME].board.length);
+      const pos = def.type === 'unit' ? at : undefined;
       if (y > L.matB + 10) { setMode({ k: 'idle' }); setInsertAt(null); return; }
       if (!myTurn) { setMode({ k: 'idle' }); setInsertAt(null); flash('상대의 턴입니다'); return; }
       if (!canPlay(view, ME, hc.uid)) {
@@ -588,6 +595,10 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
             )}
 
             {banner && <Banner L={L} text={banner.text} sub={banner.sub} />}
+            {myTurn && view.turnsTaken[ME] <= 2 && mode.k === 'idle' && !preview && !toast && (
+              <Txt x={L.matL} y={H - 66} size={10} width={Math.max(160, L.boardCx - 70 - L.matL)} lineHeight={1.3} weight={700} color="#f3e6c4" align="left" stroke={{ color: '#000', width: 3 }}
+                text={view.turnsTaken[ME] <= 1 ? '손패를 누른 채 위로 끌어 전장에 놓으세요.\n옆으로 밀면 카드를 훑어봅니다.' : '내 하수인에서 적에게 끌어 공격하세요.\n무엇이든 누르면 자세히 봅니다.'} />
+            )}
             {toast && <Txt x={L.boardCx - 140} y={L.matB - 24} centerY text={toast} size={15} width={280} weight={800} color="#ffe2d0" stroke={{ color: '#3a0a04', width: 4 }} />}
             {title && <Objective L={L} title={title} goal={goal} survive={rules?.surviveTurns ? Math.max(0, rules.surviveTurns - view.turnsTaken[0] + (view.active === ME ? 1 : 0)) : null} />}
           </Group>
