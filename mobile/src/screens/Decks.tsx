@@ -105,8 +105,7 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
             <Btn label="＋ 덱 편집기" onPress={onDecks} />
           </View>
           <Label>상대</Label>
-          <Seg wrap small items={[{ v: 'random', label: '무작위' }, ...DECKS.map((d) => ({ v: d.id, label: FACTION_NAME[d.faction] }))]} value={foe}
-            onChange={(v) => { setFoe(v); setFoeHero('random'); }} />
+          <FoeGrid value={foe} onChange={(v) => { setFoe(v); setFoeHero('random'); }} />
           {foeDeck && (
             <View style={{ marginTop: 6 }}>
               <Seg small items={[{ v: 'random', label: '영웅 무작위' }, ...foeDeck.heroes.map((h) => ({ v: h, label: hero(h).name }))]} value={foeHero} onChange={setFoeHero} />
@@ -119,7 +118,7 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
             </View>
             <View>
               <Label>선공</Label>
-              <Seg items={[{ v: 'random', label: '무작위' }, { v: 0, label: '나' }, { v: 1, label: '상대' }] as { v: 'random' | 0 | 1; label: string }[]} value={first} onChange={setFirst} />
+              <Seg items={[{ v: 'random', label: '무작위' }, { v: 0, label: '내가 먼저' }, { v: 1, label: '상대가 먼저' }] as { v: 'random' | 0 | 1; label: string }[]} value={first} onChange={setFirst} />
             </View>
             <View>
               <Label>시작 체력</Label>
@@ -130,6 +129,30 @@ export function VersusSetup({ onBack, onStart, onDecks }: { onBack: () => void; 
       </View>
       <DeckPeek visible={peek} title={list === 'default' ? mine.name : ready.find((d) => d.id === list)?.name ?? ''} cards={cards} onClose={() => setPeek(false)} />
     </Page>
+  );
+}
+
+/** Opponent faction: 「무작위」 standing two rows tall on the left, the six factions in an even 3×2 grid
+ *  (same design as the web), so no row is left ragged. */
+function FoeGrid({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const pick = (v: string) => { sfx('click', 0.7); onChange(v); };
+  return (
+    <View style={fg.box}>
+      <Pressable onPress={() => pick('random')} style={[fg.cell, fg.random, value === 'random' && fg.on]}>
+        <Text style={[fg.text, value === 'random' && fg.textOn]}>무작위</Text>
+      </Pressable>
+      <View style={fg.grid}>
+        {[0, 1].map((row) => (
+          <View key={row} style={fg.row}>
+            {DECKS.slice(row * 3, row * 3 + 3).map((d) => (
+              <Pressable key={d.id} onPress={() => pick(d.id)} style={[fg.cell, fg.flex, value === d.id && fg.on]}>
+                <Text style={[fg.text, value === d.id && fg.textOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{FACTION_NAME[d.faction]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -310,6 +333,17 @@ const vs = StyleSheet.create({
   peekTitle: { fontFamily: F.x, fontSize: 17, color: C.gold, textAlign: 'center', letterSpacing: 2 },
   peekN: { position: 'absolute', right: 2, top: '45%', fontFamily: F.latin, fontWeight: '700', fontSize: 13, color: C.gold, backgroundColor: '#2a1606', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
   peekHint: { fontFamily: F.r, fontSize: 11, color: '#c9b48a', textAlign: 'center' },
+});
+const fg = StyleSheet.create({
+  box: { flexDirection: 'row', gap: 1, backgroundColor: '#6b461266', borderWidth: 1, borderColor: C.brown, borderRadius: 4, overflow: 'hidden' },
+  grid: { flex: 1, gap: 1 },
+  row: { flexDirection: 'row', gap: 1 },
+  cell: { backgroundColor: '#e9d6ac', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 3 },
+  random: { width: 58 },
+  flex: { flex: 1 },
+  on: { backgroundColor: '#3a2410' },
+  text: { fontFamily: F.b, fontSize: 12, color: C.ink },
+  textOn: { color: C.gold },
 });
 const db = StyleSheet.create({
   side: { backgroundColor: '#0001', borderWidth: 1, borderColor: '#6b461266', borderRadius: 5, padding: 8, marginBottom: 8 },
