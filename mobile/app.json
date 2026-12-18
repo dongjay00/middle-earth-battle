@@ -9,7 +9,8 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.dongjay.middleearthbattle",
-      "requireFullScreen": true
+      "requireFullScreen": true,
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +20,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dongjay.middleearthbattle"
+      "package": "com.dongjay.middleearthbattle",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"

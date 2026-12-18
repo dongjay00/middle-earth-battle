@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View, Image } from 'react-native';
 import { DECKS, hero, artKeyOfHero, FACTION_NAME, type DeckDef, type Difficulty } from '../game/shared';
+import Constants from 'expo-constants';
 import { ART } from '../assets/registry';
 
 export function Menu({ onVersus }: { onVersus: () => void }) {
@@ -19,7 +20,7 @@ export function Menu({ onVersus }: { onVersus: () => void }) {
           <MenuButton label="카드 도감" sub="다음 단계에서 열립니다" disabled />
         </View>
       </View>
-      <Text style={styles.foot}>비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다</Text>
+      <Text style={styles.foot}>비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · v{Constants.expoConfig?.version}</Text>
     </ImageBackground>
   );
 }

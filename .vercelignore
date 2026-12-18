@@ -1,0 +1,2 @@
+# The web deployment never needs the mobile app (its own deps, ~40 MB of assets)
+mobile/

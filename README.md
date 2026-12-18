@@ -11,6 +11,12 @@ npm run build    # dist/ 에 정적 파일 생성
 npm test         # 엔진 검증 및 AI 대 AI 밸런스 시뮬레이션
 ```
 
+### 모바일 앱 · 버전 · 배포
+
+- **모바일 앱** (iOS · Android): [`mobile/`](mobile/README.md). Expo + React Native + Skia이고, 게임 규칙은 이 저장소의 `src/engine`을 그대로 공유합니다.
+- **버전**: 웹(`package.json`)과 앱(`mobile/package.json`, `mobile/app.json`)이 같은 번호를 씁니다 (현재 1.0.0). 화면 하단에 표시됩니다. 스토어 빌드 번호는 `app.json`의 `ios.buildNumber`, `android.versionCode`입니다.
+- **Vercel**: 웹만 배포합니다 (`vercel.json`). `mobile/`만 바뀐 커밋은 빌드를 건너뛰고(`ignoreCommand`), `.vercelignore`로 앱 파일은 올리지 않습니다. 공유 규칙(`src/`)이 바뀌면 웹도 다시 배포됩니다.
+
 ## 모드
 
 - **스토리**: 15개 장으로 이루어져 있습니다. 『호빗』 5장(트롤 숲, 고블린 소굴, 어둠숲의 거미, 스마우그, 다섯 군대의 전투)과 『반지의 제왕』 10장(고분구릉, 바람마루, 모리아, 아몬 헨, 헬름 협곡, 아이센가드의 몰락, 쉴로브의 굴, 펠렌노르, 검은 문, 운명의 산)입니다. 장마다 대사, 보스, 특수 규칙, 버티기 승리 조건이 있습니다.

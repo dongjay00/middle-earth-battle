@@ -49,7 +49,7 @@ export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'decks' | 'colle
         {item('credits', '그림 출처', '퍼블릭 도메인 삽화 목록')}
       </div>
       <button className="snd-toggle" onClick={() => setSnd(toggleSound())}>{snd ? '♪ 소리 켜짐' : '♪ 소리 꺼짐'}</button>
-      <div className="menu-foot">비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · 전적 {prog.wins}승 {prog.losses}패</div>
+      <div className="menu-foot">비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · 전적 {prog.wins}승 {prog.losses}패 · v{__APP_VERSION__}</div>
     </div>
   );
 }
