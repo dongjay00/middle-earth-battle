@@ -589,10 +589,10 @@ img { -webkit-user-drag: none; }
    POLISH PASS — textures, depth, furniture
    ════════════════════════════════════════════════════════════ */
 /* table & mat (baked textures, gently tilted for depth) */
-.table-wood { background: url(./ui/table.jpg) center/cover; }
+.table-wood { background: url(/ui/table.jpg) center/cover; }
 .table-mat {
   position: absolute; left: 130px; top: 188px; width: 1340px; height: 414px; border-radius: 20px;
-  background: url(./ui/mat.jpg) center/100% 100%;
+  background: url(/ui/mat.jpg) center/100% 100%;
   transform: perspective(1700px) rotateX(8deg); transform-origin: 50% 70%;
   box-shadow:
     0 0 0 3px #1a0d05, 0 0 0 6px #7a5222, 0 0 0 8px #2a1606, 0 0 0 9px #c9a24a66,
@@ -696,7 +696,7 @@ img { -webkit-user-drag: none; }
 .deck-count { bottom: -30px; padding: 1px 10px; background: #1d1206e6; border: 1px solid #c9a24a66; border-radius: 10px; font-size: 14px; }
 
 /* card back with leather + tooling */
-.card-back { background: url(./ui/leather.jpg) center/cover; border: 2px solid #1a0d05; box-shadow: inset 0 0 0 1px #000, inset 0 0 18px #000c, 0 6px 12px #000a; overflow: hidden; }
+.card-back { background: url(/ui/leather.jpg) center/cover; border: 2px solid #1a0d05; box-shadow: inset 0 0 0 1px #000, inset 0 0 18px #000c, 0 6px 12px #000a; overflow: hidden; }
 .cb-svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 0 #000); }
 .cb-inner { display: none; }
 
@@ -742,7 +742,7 @@ img { -webkit-user-drag: none; }
 
 .corr-num, .hero-wrap.foe .corr-num { top: 76px; bottom: auto; left: auto; right: 168px; transform: none; }
 /* parchment screens use the baked texture instead of a live SVG filter */
-.parchment-screen { background: #e9d6ac url(./ui/mat.jpg) center/cover; }
+.parchment-screen { background: #e9d6ac url(/ui/mat.jpg) center/cover; }
 .parchment-screen::before { display: none; }
 .deck-banner { box-shadow: 0 0 0 3px #2a1606, 0 0 0 5px #6b4612, 0 18px 34px #000b, inset 0 0 0 1px #fff2; }
 .collection .coll-card .card { transition: transform .15s; }

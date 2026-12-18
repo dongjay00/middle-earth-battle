@@ -221,6 +221,31 @@ function DeckPeek({ visible, title, cards, onClose }: { visible: boolean; title:
   );
 }
 
+/** Six faction plaques in a 3×2 grid, each with its emblem. Changing faction keeps only the neutral cards. */
+function FactionPicker({ visible, value, onPick, onClose }: { visible: boolean; value: string; onPick: (f: DeckDef['faction']) => void; onClose: () => void }) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" supportedOrientations={['landscape']} onRequestClose={onClose}>
+      <Pressable style={db.pickBg} onPress={onClose}>
+        <Text style={db.pickTitle}>진영 선택</Text>
+        <Text style={db.pickSub}>진영을 바꾸면 중립 카드만 덱에 남습니다</Text>
+        <View style={db.pickGrid}>
+          {DECKS.map((d) => {
+            const on = d.faction === value;
+            return (
+              <Pressable key={d.id} onPress={() => { sfx('click'); onPick(d.faction); }} style={({ pressed }) => [db.pickCell, on && db.pickOn, pressed && { transform: [{ translateY: 1 }] }]}>
+                <LinearGradient colors={[ENAMEL[d.faction][0], ENAMEL[d.faction][1]]} style={[StyleSheet.absoluteFill, { borderRadius: 4 }]} />
+                <Image source={UI_EMBLEM[d.faction]} style={db.pickEmblem} tintColor="#f3d98b" />
+                <Text style={db.pickName}>{FACTION_NAME[d.faction]}</Text>
+                <Text style={db.pickDeck}>{d.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
 // ═══════════════════════════════════════════════════════════
 //  DECK BUILDER
 // ═══════════════════════════════════════════════════════════
@@ -234,6 +259,7 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
   const [own, setOwn] = useState<'all' | 'faction' | 'neutral'>('all');
   const [big, setBig] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [pickFaction, setPickFaction] = useState(false);
   const fdeck = DECKS.find((d) => d.faction === cur.faction)!;
   const pool = poolFor(cur.faction).filter((c) =>
     (cost === 'all' || (cost === 7 ? c.cost >= 7 : c.cost === cost)) &&
@@ -263,7 +289,7 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
   }, [cur.cards]);
   const curve = Array.from({ length: 8 }, (_, i) => cur.cards.filter((c) => (i === 7 ? card(c).cost >= 7 : card(c).cost === i)).length);
   const problems = deckProblems(cur);
-  const sideW = 230;
+  const sideW = 250;
   const gridW = width - Math.max(ins.left, 10) - Math.max(ins.right, 10) - sideW - 30;
   const cols = Math.max(3, Math.floor(gridW / 96));
   const cw = Math.floor(gridW / cols) - 6;
@@ -306,9 +332,15 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
             <Pressable onPress={() => setCur(blank(fdeck))} style={db.chip}><Text style={db.chipText}>＋ 새 덱</Text></Pressable>
           </ScrollView>
           <TextInput value={cur.name} maxLength={16} onChangeText={(t) => setCur({ ...cur, name: t })} style={db.name} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
-            <Seg small items={DECKS.map((d) => ({ v: d.faction, label: FACTION_NAME[d.faction] }))} value={cur.faction} onChange={setFaction} />
-          </ScrollView>
+          {/* faction (opens a picker), then the hero: compact, so the card list below gets the room */}
+          <View style={db.idRow}>
+            <Pressable onPress={() => { sfx('click'); setPickFaction(true); }} style={({ pressed }) => [db.factionBtn, pressed && { transform: [{ translateY: 1 }] }]}>
+              <LinearGradient colors={[ENAMEL[cur.faction][0], ENAMEL[cur.faction][1]]} style={[StyleSheet.absoluteFill, { borderRadius: 4 }]} />
+              <Image source={UI_EMBLEM[cur.faction]} style={db.factionEmblem} tintColor="#f3d98b" />
+              <Text style={db.factionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{FACTION_NAME[cur.faction]}</Text>
+              <Text style={db.factionCaret}>진영 바꾸기 ▾</Text>
+            </Pressable>
+          </View>
           <View style={{ marginTop: 5 }}>
             <Seg small items={fdeck.heroes.map((h) => ({ v: h, label: hero(h).name }))} value={cur.hero} onChange={(h) => setCur({ ...cur, hero: h })} />
           </View>
@@ -334,7 +366,7 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
             })}
             {!listed.length && <Text style={db.empty}>왼쪽에서 카드를 눌러 덱을 채우세요. 여기서 누르면 뺍니다.</Text>}
           </ScrollView>
-          {problems.length > 0 && cur.cards.length > 0 && <Text style={db.problem} numberOfLines={2}>{problems[0]}</Text>}
+          {problems.length > 0 && cur.cards.length > 0 && <Text style={db.problem} numberOfLines={1}>{problems[0]}</Text>}
           <View style={{ flexDirection: 'row', gap: 5, marginTop: 6 }}>
             <Btn label="기본 덱" onPress={() => setCur({ ...cur, cards: [...fdeck.cards] })} />
             <Btn label="삭제" onPress={() => { deleteDeck(cur.id); setCur(decks.find((d) => d.id !== cur.id) ?? blank()); flash('삭제했습니다'); }} />
@@ -344,6 +376,8 @@ export function DeckBuilder({ onBack }: { onBack: () => void }) {
         </View>
       </View>
       {msg && <View style={db.toast} pointerEvents="none"><Text style={db.toastText}>{msg}</Text></View>}
+      <FactionPicker visible={pickFaction} value={cur.faction} onClose={() => setPickFaction(false)}
+        onPick={(f) => { setPickFaction(false); if (f !== cur.faction) setFaction(f); }} />
       <CardModal cardId={big} onClose={() => setBig(null)}>
         {big && <Btn label={`덱에 넣기 (${count(big)}/${maxCopies(card(big))})`} primary onPress={() => add(card(big))} />}
       </CardModal>
@@ -403,22 +437,38 @@ const db = StyleSheet.create({
     boxShadow: '0 1px 0 #6b461255, inset 0 1px 0 #ffffffaa' },
   chipOn: { backgroundColor: '#3a2410', borderColor: '#c9a24a', boxShadow: 'inset 0 2px 4px #000000aa' },
   chipText: { fontFamily: F.b, fontSize: 11, color: C.ink },
-  name: { fontFamily: F.x, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.brown, backgroundColor: '#fffaf0', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginVertical: 6,
+  name: { fontFamily: F.x, fontSize: 14, color: C.ink, borderWidth: 1, borderColor: C.brown, backgroundColor: '#fffaf0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, marginVertical: 5,
     boxShadow: 'inset 0 2px 4px #00000040' },
-  curve: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 48, marginTop: 6 },
-  bar: { width: 16, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  curve: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 34, marginTop: 6 },
+  bar: { width: 17, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   barFill: { width: 12, backgroundColor: '#8a5a1c', borderRadius: 2, borderWidth: 1, borderColor: '#4a2a0c', boxShadow: 'inset 0 1px 0 #ffffff44' },
   barLabel: { fontFamily: F.latin, fontSize: 8, color: C.ink2 },
-  count: { marginLeft: 'auto', fontFamily: F.latin, fontWeight: '700', fontSize: 20, color: C.ink },
+  count: { marginLeft: 'auto', fontFamily: F.latin, fontWeight: '700', fontSize: 19, color: C.ink },
+  idRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  factionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 5, borderWidth: 1.5, borderColor: '#b8862e',
+    boxShadow: '0 0 0 1px #2a1606, 0 3px 6px #00000066, inset 0 1px 0 #ffffff33' },
+  factionEmblem: { width: 18, height: 18 },
+  factionText: { flex: 1, fontFamily: F.x, fontSize: 13, color: C.gold },
+  factionCaret: { fontFamily: F.b, fontSize: 10, color: '#f3d98bcc' },
+  pickBg: { flex: 1, backgroundColor: '#000000d0', alignItems: 'center', justifyContent: 'center' },
+  pickTitle: { fontFamily: F.x, fontSize: 20, color: C.gold, letterSpacing: 4 },
+  pickSub: { fontFamily: F.r, fontSize: 11, color: '#c9b48a', marginTop: 4, marginBottom: 14 },
+  pickGrid: { flexDirection: 'row', flexWrap: 'wrap', width: 3 * 150 + 2 * 10, gap: 10 },
+  pickCell: { width: 150, height: 92, alignItems: 'center', justifyContent: 'center', borderRadius: 5, borderWidth: 1.5, borderColor: '#b8862e',
+    boxShadow: '0 0 0 1px #2a1606, 0 6px 12px #000000a0, inset 0 1px 0 #ffffff33' },
+  pickOn: { borderColor: '#f3d98b', boxShadow: '0 0 0 1px #2a1606, 0 0 16px #f3d98b88, 0 6px 12px #000000a0' },
+  pickEmblem: { width: 30, height: 30, marginBottom: 4 },
+  pickName: { fontFamily: F.x, fontSize: 14, color: C.gold },
+  pickDeck: { fontFamily: F.r, fontSize: 10.5, color: '#e6d3a8', marginTop: 2 },
   list: { flex: 1, marginTop: 6, borderTopWidth: 1, borderTopColor: '#6b461244' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 4, paddingHorizontal: 5, marginTop: 3, borderRadius: 4, backgroundColor: '#2a1a0a',
+  row: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 2.5, paddingHorizontal: 5, marginTop: 2.5, borderRadius: 4, backgroundColor: '#2a1a0a',
     borderWidth: 1, borderColor: '#000', boxShadow: 'inset 0 1px 0 #ffffff1f, 0 2px 3px #00000055' },
-  rowCost: { width: 20, height: 20, lineHeight: 19, borderRadius: 10, overflow: 'hidden', textAlign: 'center', fontFamily: F.latin, fontWeight: '700', fontSize: 11.5,
+  rowCost: { width: 18, height: 18, lineHeight: 17, borderRadius: 9, overflow: 'hidden', textAlign: 'center', fontFamily: F.latin, fontWeight: '700', fontSize: 11.5,
     color: '#fff', backgroundColor: '#1f4f8a', borderWidth: 1, borderColor: '#bfe3ff99' },
-  rowName: { flex: 1, fontFamily: F.b, fontSize: 12, color: '#f3e8cc' },
+  rowName: { flex: 1, fontFamily: F.b, fontSize: 11.5, color: '#f3e8cc' },
   rowN: { fontFamily: F.latin, fontSize: 11, color: C.gold },
   empty: { fontFamily: F.r, fontSize: 11, color: C.ink2, marginTop: 10, lineHeight: 16 },
-  problem: { fontFamily: F.b, fontSize: 10.5, color: '#8e1b17', marginTop: 5 },
+  problem: { fontFamily: F.b, fontSize: 10, color: '#8e1b17', marginTop: 4 },
   n: { position: 'absolute', right: 2, top: '44%', fontFamily: F.latin, fontWeight: '700', fontSize: 12, color: C.gold, backgroundColor: '#2a1606', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, overflow: 'hidden' },
   toast: { position: 'absolute', bottom: 24, alignSelf: 'center', backgroundColor: '#2a1606ee', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 4, borderWidth: 1, borderColor: C.gold2 },
   toastText: { fontFamily: F.b, fontSize: 13, color: C.gold },
