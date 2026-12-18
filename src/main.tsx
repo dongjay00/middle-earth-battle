@@ -13,7 +13,11 @@ createRoot(document.getElementById('root')!).render(
   exportMap ? <div style={{ width: 1600, height: 900, position: 'absolute', left: 0, top: 0 }}><MapArt /></div> : <App />,
 );
 
-// PWA: offline cache + home-screen install (production builds only, so dev never serves stale files)
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+// The PWA was removed. Devices that installed it still run its service worker, which now unregisters
+// itself (public/sw.js). Also drop any registration left in this browser on the next visit.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+}
+if ('caches' in window) {
+  caches.keys().then((ks) => ks.filter((k) => k.startsWith('meb-')).forEach((k) => caches.delete(k))).catch(() => {});
 }

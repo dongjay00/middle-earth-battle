@@ -1,4 +1,4 @@
-// Builds the favicon and the PWA / home-screen icons from one SVG design.
+// Builds the favicon (SVG + 32px PNG) from one SVG design.
 // usage: node scripts/gen-icons.mjs
 import sharp from 'sharp';
 import { writeFileSync } from 'node:fs';
@@ -59,20 +59,7 @@ const tile = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs
   ${motif}
 </svg>`;
 
-/** Full-bleed square: Android adaptive (maskable) icons keep the motif inside the 80% safe zone; iOS rounds the
- *  corners itself and crops nothing, so it can carry a larger motif. */
-const square = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}
-  <rect width="64" height="64" fill="url(#leather)"/>
-  <rect width="64" height="64" fill="#fff" filter="url(#grain)"/>
-  <g transform="translate(32 33) scale(${k}) translate(-32 -33)">${motif}</g>
-</svg>`;
-const maskable = square(.66);
-
 writeFileSync('public/favicon.svg', tile);
 const png = (src, size, out) => sharp(Buffer.from(src), { density: Math.ceil((size / 64) * 72 * 1.5) }).resize(size, size).png().toFile(out);
 await png(tile, 32, 'public/favicon-32.png');
-await png(tile, 192, 'public/icons/icon-192.png');
-await png(tile, 512, 'public/icons/icon-512.png');
-await png(maskable, 512, 'public/icons/maskable-512.png');
-await png(square(.82), 180, 'public/apple-touch-icon.png');
 console.log('icons written');
