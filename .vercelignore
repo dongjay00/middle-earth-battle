@@ -1,2 +1,3 @@
-# The web deployment never needs the mobile app (its own deps, ~40 MB of assets)
-mobile/
+# The web deployment never needs the mobile app (its own native deps, ~70 MB of assets) or the asset tools
+apps/mobile/
+tools/

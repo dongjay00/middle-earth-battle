@@ -1,26 +1,25 @@
 {
   "name": "middle-earth-battle",
   "private": true,
-  "version": "1.0.2",
-  "type": "module",
+  "version": "1.0.3",
+  "description": "가운데땅 전투: 톨킨 팬 카드 배틀 게임 (web · iOS · Android)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "gsap": "^3.15.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "dev": "npm run dev -w @meb/web",
+    "build": "npm run build -w @meb/web",
+    "test": "npm test -w @meb/core && npm test -w @meb/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "mobile": "npm start -w @meb/mobile",
+    "icons": "node tools/gen-icons.mjs"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "sharp": "^0.35.6",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }

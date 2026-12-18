@@ -1,0 +1,19 @@
+{
+  "name": "@meb/core",
+  "private": true,
+  "version": "1.0.3",
+  "type": "module",
+  "description": "Game rules shared by the web and mobile apps: engine, AI, story chapters, deck rules (TypeScript source, no build step).",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
