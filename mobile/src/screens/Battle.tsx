@@ -11,9 +11,10 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
+import { sfx, setMood } from '../game/sound';
 import {
   applyAction, attackTargets, canAttack, canPlay, canUsePower, card, costOf, createGame, chooseAction, hero,
-  needsTarget, sameRef, validTargets, artKeyOfHero,
+  needsTarget, sameRef, validTargets, artKeyOfHero, STORY_RULES, CORRUPTION_MAX,
   type Action, type Difficulty, type GameState, type PlayerId, type Ref, type StampedEvent, type Setup,
 } from '../game/shared';
 import { foeHandXY, H, handXY, insertIndex, makeLayout, S, unitXY, type Layout } from '../game/layout';
@@ -34,8 +35,8 @@ type Mode =
   | { k: 'aim'; uid: number }
   | { k: 'target'; src: 'card' | 'power'; uid?: number; pos?: number };
 
-export function Battle({ setup, difficulty, title, onExit, autoplay }: {
-  setup: Setup; difficulty: Difficulty; title?: string; autoplay?: boolean; onExit: (r: 'win' | 'lose' | 'quit' | 'retry') => void;
+export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
+  setup: Setup; difficulty: Difficulty; title?: string; goal?: string; autoplay?: boolean; onExit: (r: 'win' | 'lose' | 'quit' | 'retry') => void;
 }) {
   const { width, height } = useWindowDimensions();
   const scale = height / H;
@@ -53,7 +54,8 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
   const [busy, setBusy] = useState(true);
   const [ready, setReady] = useState(false);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { setMood('battle'); return () => { alive.current = false; }; }, []);
+  const rules = setup.storyId ? STORY_RULES[setup.storyId] : undefined;
 
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(1);
@@ -107,15 +109,16 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
         show();
         const mine = ev.player === ME;
         setBanner({ text: mine ? '나의 턴' : '상대의 턴' });
-        if (mine) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        if (mine) { sfx('horn', 0.8); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); } else sfx('page');
         await sleep(mine ? 950 : 700);
         setBanner(null);
         return;
       }
-      case 'draw': show(); await sleep(ev.player === ME ? 230 : 120); if (ev.burned) addFx({ k: 'float', ...L.deckPos[ev.player], text: '불탐', color: '#ffb36b' }); return;
+      case 'draw': show(); if (ev.player === ME) sfx('draw', 0.8); await sleep(ev.player === ME ? 230 : 120); if (ev.burned) addFx({ k: 'float', ...L.deckPos[ev.player], text: '불탐', color: '#ffb36b' }); return;
       case 'fatigue': show(); addFx({ k: 'float', ...L.heroPos[ev.player], text: `-${ev.amount}`, color: '#ff8a7a' }); await sleep(450); return;
       case 'play': {
         const def = card(ev.cardId);
+        if (def.type === 'spell') sfx('spell'); else sfx('play');
         if (ev.player === FOE || def.type === 'spell') {
           setCast({ cardId: ev.cardId, p: ev.player });
           show();
@@ -125,10 +128,11 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
         } else show();
         return;
       }
-      case 'summon': show(); await sleep(280); registry.get(`u${ev.uid}`)?.pop(); return;
+      case 'summon': show(); sfx('summon'); await sleep(280); registry.get(`u${ev.uid}`)?.pop(); return;
       case 'attack': {
         const to = refPos(ev.dst);
         registry.get(refId(ev.src))?.lunge(to.x, to.y);
+        sfx('whoosh');
         await sleep(270);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
         show();
@@ -137,8 +141,10 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
       }
       case 'damage': {
         const at = refPos(ev.target);
-        if (ev.blocked) addFx({ k: 'float', ...at, text: '막음', color: '#ffe9a0' });
+        if (ev.blocked) { sfx('block'); addFx({ k: 'float', ...at, text: '가호!', color: '#ffe9a0' }); }
         else {
+          sfx(ev.amount >= 5 ? 'bigHit' : 'hit');
+          if (ev.target.kind === 'hero' && ev.target.player === ME) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
           addFx({ k: 'float', ...at, text: `-${ev.amount}`, color: '#ff6a55' });
           addFx({ k: 'burst', ...at, color: '#ffb35a' });
           registry.get(refId(ev.target))?.shake();
@@ -147,36 +153,50 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
         await sleep(140);
         return;
       }
-      case 'heal': addFx({ k: 'float', ...refPos(ev.target), text: `+${ev.amount}`, color: '#9dffab' }); show(); await sleep(160); return;
-      case 'armor': addFx({ k: 'float', ...L.heroPos[ev.player], text: `+${ev.amount}`, color: '#d8dde4' }); show(); await sleep(200); return;
+      case 'heal': sfx('heal'); addFx({ k: 'float', ...refPos(ev.target), text: `+${ev.amount}`, color: '#9dffab' }); show(); await sleep(160); return;
+      case 'armor': sfx('block'); addFx({ k: 'float', ...L.heroPos[ev.player], text: `+${ev.amount}`, color: '#d8dde4' }); show(); await sleep(200); return;
       case 'buff': {
         const at = refPos({ kind: 'unit', uid: ev.uid });
         registry.get(`u${ev.uid}`)?.pop();
+        sfx('buff');
         addFx({ k: 'burst', ...at, color: '#ffe9a0', n: 10 });
         show(); await sleep(200); return;
       }
       case 'keyword': registry.get(`u${ev.uid}`)?.pop(); show(); await sleep(160); return;
-      case 'stun': addFx({ k: 'burst', ...refPos({ kind: 'unit', uid: ev.uid }), color: '#8ac8ff' }); show(); await sleep(200); return;
-      case 'death': registry.get(`u${ev.uid}`)?.fade(); await sleep(340); show(); return;
+      case 'stun': sfx('block'); addFx({ k: 'burst', ...refPos({ kind: 'unit', uid: ev.uid }), color: '#8ac8ff' }); show(); await sleep(200); return;
+      case 'death': sfx('death'); registry.get(`u${ev.uid}`)?.fade(); await sleep(340); show(); return;
       case 'projectile': {
         const a = ev.from ? refPos(ev.from) : L.heroPos[(real.current.active)];
         const b = refPos(ev.to);
         const color = { arrow: '#ffe2a0', fire: '#ff8a3a', shadow: '#b48aff', light: '#fff4c0' }[ev.style];
+        sfx(ev.style === 'arrow' ? 'arrow' : ev.style === 'fire' ? 'fire' : ev.style === 'shadow' ? 'shadow' : 'spell');
         addFx({ k: 'bolt', x: a.x, y: a.y, tx: b.x, ty: b.y, color });
         await sleep(300); show(); return;
       }
       case 'aoe': {
         const color = { fire: '#ff7a2a', flood: '#6ab6ff', shadow: '#7a4ac0', light: '#fff2b0', quake: '#c8a060' }[ev.style];
+        sfx(ev.style === 'fire' ? 'fire' : ev.style === 'shadow' ? 'shadow' : ev.style === 'quake' ? 'bigHit' : 'spell');
         addFx({ k: 'flash', color, W: L.W });
         await sleep(420); show(); return;
       }
-      case 'power': show(); await sleep(320); return;
-      case 'corruption': if (ev.amount > 0) addFx({ k: 'float', x: L.heroPos[ev.player].x - 50, y: L.heroPos[ev.player].y, text: `타락 ${ev.total}`, color: '#c89aff' }); show(); await sleep(200); return;
+      case 'power': sfx('spell'); show(); registry.get(`pw${ev.player}`)?.pop(); await sleep(320); return;
+      case 'corruption': if (ev.amount > 0) sfx('corruption'); if (ev.amount > 0) addFx({ k: 'float', x: L.heroPos[ev.player].x - 50, y: L.heroPos[ev.player].y, text: `타락 ${ev.total}`, color: '#c89aff' }); show(); await sleep(200); return;
+      case 'corrupted': {
+        sfx('shadow'); show();
+        addFx({ k: 'flash', color: '#5a2a8a', W: L.W });
+        setBanner({ text: '반지가 주인을 삼킨다', sub: '타락이 한계에 이르렀습니다' });
+        await sleep(1400); setBanner(null); return;
+      }
+      case 'location': show(); sfx('fire', 0.6); await sleep(500); return;
+      case 'locationEnd': show(); sfx('page'); await sleep(200); return;
+      case 'bounce': case 'steal': show(); sfx('whoosh'); await sleep(260); return;
+      case 'discard': show(); sfx('page'); addFx({ k: 'float', ...L.heroPos[ev.player], text: '버림', color: '#e6d3a8' }); await sleep(260); return;
       case 'banner': show(); setBanner({ text: ev.text, sub: ev.sub }); await sleep(1500); setBanner(null); return;
       case 'gameover': {
         show();
         await sleep(600);
         setResult(ev.winner === 'draw' ? 'draw' : ev.winner === ME ? 'win' : 'lose');
+        sfx(ev.winner === ME ? 'victory' : 'defeat');
         Haptics.notificationAsync(ev.winner === ME ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {});
         return;
       }
@@ -219,6 +239,8 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
   const [insertAt, setInsertAt] = useState<number | null>(null);
   const [hoverRef, setHoverRef] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ cardId: string; x: number } | null>(null);
+  const [heroInfo, setHeroInfo] = useState<PlayerId | null>(null);
+  const [askQuit, setAskQuit] = useState(false);
   const fxX = useSharedValue(0), fxY = useSharedValue(0);
   const myTurn = !busy && view.active === ME && view.winner === null && !result;
 
@@ -262,6 +284,7 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
 
   const down = (x: number, y: number) => {
     setPreview(null);
+    setHeroInfo(null);
     const m = modeRef.current;
     if (m.k === 'target') {
       const r = hitRef(x, y);
@@ -273,10 +296,11 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
       setMode({ k: 'idle' }); setInsertAt(null);
       return;
     }
-    if (inRect(x, y, L.menuBtn)) { onExit('quit'); return; }
+    if (inRect(x, y, { x: L.menuBtn.x - 6, y: 0, w: L.menuBtn.w + 12, h: L.menuBtn.h + 16 })) { sfx('click'); setAskQuit(true); return; }
     const hu = hitHand(x, y);
     if (hu !== null) { setMode({ k: 'hand', uid: hu, sx: x, sy: y, dragging: false }); return; }
     const r = hitRef(x, y);
+    if (r && r.kind === 'hero') { setHeroInfo(r.player); return; }
     if (r && r.kind === 'unit') {
       const u = view.players[ME].board.find((b) => b.uid === r.uid);
       if (u && myTurn && canAttack(view, u)) { setMode({ k: 'aim', uid: u.uid }); return; }
@@ -287,21 +311,27 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
     const pw = L.powerPos[ME];
     if (Math.hypot(x - pw.x, y - pw.y) < 26) {
       const h = hero(view.players[ME].hero.heroId);
-      if (!myTurn) return;
+      if (!myTurn) { setHeroInfo(ME); return; }
       if (!canUsePower(view, ME)) { flash(view.players[ME].hero.powerUsed ? '이번 턴에 이미 사용했습니다' : '희망이 부족합니다'); return; }
       if (h.power.target && validTargets(view, ME, h.power.target).length) setMode({ k: 'target', src: 'power' });
       else dispatch({ type: 'power' });
       return;
     }
     if (inRect(x, y, L.endBtn) && myTurn) { dispatch({ type: 'end' }); Haptics.selectionAsync().catch(() => {}); return; }
-    const fh = L.heroPos[FOE];
-    if (Math.hypot(x - fh.x, y - fh.y) < 42) setPreview(null);
+    const fpw = L.powerPos[FOE];
+    if (Math.hypot(x - fpw.x, y - fpw.y) < 26) setHeroInfo(FOE);
   };
 
   const move = (x: number, y: number) => {
     const m = modeRef.current;
     if (m.k === 'hand') {
-      if (!m.dragging && (m.sy - y > 14 || Math.abs(x - m.sx) > 26)) setMode({ ...m, dragging: true });
+      // sliding sideways along the hand browses the cards; lifting the finger upward starts a drag
+      if (!m.dragging && m.sy - y < 22) {
+        const hu = y > H - 90 ? hitHand(x, y) : null;
+        if (hu !== null && hu !== m.uid) { setMode({ ...m, uid: hu }); sfx('click', 0.25); }
+        return;
+      }
+      if (!m.dragging) { setMode({ ...m, dragging: true }); sfx('whoosh', 0.4); }
       if (m.dragging || m.sy - y > 14) {
         const hc = view.players[ME].hand.find((h) => h.uid === m.uid);
         const overBoard = y < L.matB + 6;
@@ -322,13 +352,14 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
     setHoverRef(null);
     if (m.k === 'hand') {
       const hc = view.players[ME].hand.find((h) => h.uid === m.uid);
-      if (!m.dragging || !hc) { setMode({ k: 'idle' }); setInsertAt(null); if (hc) setPreview({ cardId: hc.cardId, x: Math.min(Math.max(x, 130), L.W - 130) }); return; }
+      if (!m.dragging || !hc) { setMode({ k: 'idle' }); setInsertAt(null); return; }
       const def = card(hc.cardId);
       const pos = def.type === 'unit' ? insertAt ?? undefined : undefined;
       if (y > L.matB + 10) { setMode({ k: 'idle' }); setInsertAt(null); return; }
       if (!myTurn) { setMode({ k: 'idle' }); setInsertAt(null); flash('상대의 턴입니다'); return; }
       if (!canPlay(view, ME, hc.uid)) {
         setMode({ k: 'idle' }); setInsertAt(null);
+        sfx('block', 0.5);
         flash(costOf(view, ME, hc.uid) > view.players[ME].hope ? '희망이 부족합니다' : def.type === 'unit' ? '전장이 가득 찼습니다' : '지금은 낼 수 없습니다');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         return;
@@ -464,10 +495,10 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
               return (
                 <Group key={`hero${p}`}>
                   <Mover id={`h${p}`} x={L.heroPos[p].x} y={L.heroPos[p].y} s={S.hero}>
-                    <HeroSprite heroId={pl.hero.heroId} side={p === ME ? 'me' : 'foe'} hp={pl.hero.hp} maxHp={pl.hero.maxHp} armor={pl.hero.armor}
+                    <HeroSprite heroId={pl.hero.heroId} side={p === ME ? 'me' : 'foe'} hp={pl.hero.hp} maxHp={pl.hero.maxHp} armor={pl.hero.armor} corruption={pl.corruption}
                       targetable={isTarget(ref)} aimed={hoverRef === `h${p}`} />
                   </Mover>
-                  <Mover x={L.powerPos[p].x} y={L.powerPos[p].y} s={S.power}>
+                  <Mover id={`pw${p}`} x={L.powerPos[p].x} y={L.powerPos[p].y} s={S.power}>
                     <PowerSprite faction={h.faction} cost={h.power.cost} name={h.power.name} used={pl.hero.powerUsed} usable={p === ME && myTurn && canUsePower(view, ME)} />
                   </Mover>
                 </Group>
@@ -558,15 +589,26 @@ export function Battle({ setup, difficulty, title, onExit, autoplay }: {
 
             {banner && <Banner L={L} text={banner.text} sub={banner.sub} />}
             {toast && <Txt x={L.boardCx - 140} y={L.matB - 24} centerY text={toast} size={15} width={280} weight={800} color="#ffe2d0" stroke={{ color: '#3a0a04', width: 4 }} />}
-            {title && <Txt x={L.menuBtn.x + L.menuBtn.w + 8} y={L.menuBtn.y + 13} centerY text={title} size={11} width={240} weight={700} color="#e6d3a8" align="left" stroke={{ color: '#000', width: 2.5 }} />}
+            {title && <Objective L={L} title={title} goal={goal} survive={rules?.surviveTurns ? Math.max(0, rules.surviveTurns - view.turnsTaken[0] + (view.active === ME ? 1 : 0)) : null} />}
           </Group>
         </Canvas>
       </GestureDetector>
 
+      {heroInfo !== null && <HeroInfo st={view} p={heroInfo} onClose={() => setHeroInfo(null)} />}
+      {askQuit && !result && (
+        <View style={styles.result}>
+          <Text style={styles.askTitle}>전투를 그만두시겠습니까?</Text>
+          <Text style={styles.resultSub}>{setup.storyId ? '이 장은 다시 도전할 수 있습니다.' : '패배로 기록됩니다.'}</Text>
+          <View style={styles.resultRow}>
+            <Pressable style={styles.btn} onPress={() => setAskQuit(false)}><Text style={styles.btnText}>계속 싸우기</Text></Pressable>
+            <Pressable style={styles.btn} onPress={() => onExit('quit')}><Text style={styles.btnText}>나가기</Text></Pressable>
+          </View>
+        </View>
+      )}
       {result && (
         <View style={styles.result}>
           <Text style={[styles.resultTitle, { color: result === 'win' ? '#f3d98b' : '#e0a090' }]}>{result === 'win' ? '승리' : result === 'lose' ? '패배' : '무승부'}</Text>
-          <Text style={styles.resultSub}>{result === 'win' ? '가운데땅에 다시 빛이 비칩니다.' : result === 'lose' ? '어둠이 짙어졌습니다. 다시 일어서십시오.' : '두 군세가 함께 쓰러졌습니다.'}</Text>
+          <Text style={styles.resultSub}>{result === 'win' && rules?.surviveWinText && view.players[FOE].hero.hp > 0 ? rules.surviveWinText : result === 'win' ? '가운데땅에 다시 빛이 비칩니다.' : result === 'lose' ? '어둠이 짙어졌습니다. 다시 일어서십시오.' : '두 군세가 함께 쓰러졌습니다.'}</Text>
           <View style={styles.resultRow}>
             <Pressable style={styles.btn} onPress={() => onExit('retry')}><Text style={styles.btnText}>다시 하기</Text></Pressable>
             <Pressable style={styles.btn} onPress={() => onExit(result === 'win' ? 'win' : 'lose')}><Text style={styles.btnText}>메뉴로</Text></Pressable>
@@ -590,6 +632,40 @@ function MatEmblem({ faction, x, y }: { faction: string; x: number; y: number })
   if (!img) return null;
   const sz = 84;
   return <Image image={img} x={x - sz / 2 - 12 * (sz / 100)} y={y - sz / 2 - 12 * (sz / 100)} width={sz * 1.24} height={sz * 1.24} fit="fill" opacity={0.09} />;
+}
+
+function Objective({ L, title, goal, survive }: { L: Layout; title: string; goal?: string; survive: number | null }) {
+  const x = L.menuBtn.x + L.menuBtn.w + 8;
+  return (
+    <Group>
+      <RoundedRect x={x} y={8} width={196} height={goal ? 52 : 22} r={4} color="#0d0906" opacity={0.72} />
+      <Txt x={x + 8} y={19} centerY text={title} size={11} width={180} weight={800} color="#f3d98b" align="left" />
+      {goal && <Txt x={x + 8} y={30} text={goal} size={8.6} width={survive !== null ? 140 : 180} lineHeight={1.2} color="#e6d3a8" align="left" />}
+      {survive !== null && (
+        <Group>
+          <Txt x={x + 150} y={32} centerY text="남은 턴" size={7.5} width={40} color="#c9b48a" />
+          <Num cx={x + 170} cy={47} value={survive} size={15} color="#f3d98b" />
+        </Group>
+      )}
+    </Group>
+  );
+}
+
+function HeroInfo({ st, p, onClose }: { st: GameState; p: PlayerId; onClose: () => void }) {
+  const pl = st.players[p];
+  const h = hero(pl.hero.heroId);
+  return (
+    <Pressable style={styles.infoWrap} onPress={onClose}>
+      <View style={styles.info}>
+        <Text style={styles.infoName}>{h.name}</Text>
+        <Text style={styles.infoTitle}>{h.title}</Text>
+        <Text style={styles.infoPower}>{h.power.name} <Text style={styles.infoCost}>({h.power.cost})</Text></Text>
+        <Text style={styles.infoText}>{h.power.text}</Text>
+        <Text style={styles.infoStats}>체력 {pl.hero.hp}/{pl.hero.maxHp}{pl.hero.armor ? ` · 방어도 ${pl.hero.armor}` : ''} · 타락 {pl.corruption}/{CORRUPTION_MAX} · 덱 {pl.deck.length}장 · 손패 {pl.hand.length}장</Text>
+        <Text style={styles.infoHint}>타락이 {CORRUPTION_MAX}에 이르면 반지가 주인을 삼켜 큰 피해를 입습니다.</Text>
+      </View>
+    </Pressable>
+  );
 }
 
 function HopeBar({ p, st, L }: { p: PlayerId; st: GameState; L: Layout }) {
@@ -650,4 +726,14 @@ const styles = StyleSheet.create({
   resultRow: { flexDirection: 'row', gap: 16, marginTop: 26 },
   btn: { paddingHorizontal: 26, paddingVertical: 12, borderWidth: 1, borderColor: '#c9a24a', backgroundColor: '#2a1a0a', borderRadius: 4 },
   btnText: { fontFamily: 'Myeongjo-Bold', fontSize: 16, color: '#f3d98b', letterSpacing: 2 },
+  askTitle: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 26, color: '#f3d98b', letterSpacing: 4 },
+  infoWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0006' },
+  info: { width: 330, backgroundColor: '#efe0bd', borderWidth: 3, borderColor: '#6b4612', borderRadius: 4, padding: 16 },
+  infoName: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 22, color: '#2a1c0c' },
+  infoTitle: { fontFamily: 'Myeongjo', fontSize: 12, color: '#5b4322', marginBottom: 8 },
+  infoPower: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 15, color: '#2a1c0c' },
+  infoCost: { fontFamily: 'Cinzel', fontSize: 13, color: '#1f63b8' },
+  infoText: { fontFamily: 'Myeongjo', fontSize: 14, lineHeight: 21, color: '#2a1c0c', marginTop: 4, padding: 8, backgroundColor: '#0001', borderLeftWidth: 3, borderLeftColor: '#6b4612' },
+  infoStats: { fontFamily: 'Myeongjo-Bold', fontSize: 12, color: '#3b2a12', marginTop: 10 },
+  infoHint: { fontFamily: 'Myeongjo', fontSize: 11, color: '#6b4a1d', marginTop: 6 },
 });

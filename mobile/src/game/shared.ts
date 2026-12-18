@@ -20,6 +20,11 @@ export type {
 } from '../../../src/engine/types';
 
 import { CARDS, HEROES } from '../../../src/engine/ops';
+export { CARDS, HEROES };
+export { CHAPTERS } from '../../../src/story/chapters';
+export type { Chapter, Line } from '../../../src/story/chapters';
+export { DECK_SIZE, maxCopies, poolFor, deckProblems } from '../../../src/engine/deckrules';
+export { STORY_RULES } from '../../../src/engine/engine';
 import credits from '../../assets/art/credits.json';
 
 export const artKeyOfCard = (cardId: string) => CARDS[cardId]?.art ?? cardId;

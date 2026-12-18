@@ -33,7 +33,7 @@ npx expo start          # i: iOS 시뮬레이터, a: 안드로이드 에뮬레�
 
 ```bash
 npm run dev                                   # 웹 (프로젝트 루트, 포트 5317)
-ego-browser nodejs < scripts/export-app-art.mjs
+sh scripts/run-ego.sh scripts/export-app-art.mjs mobile/assets/ui
 node scripts/webp-app-art.mjs
 node mobile/scripts/gen-registry.mjs          # 이미지 목록 갱신
 ```

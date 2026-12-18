@@ -61,8 +61,8 @@ export const UnitSprite = memo(function UnitSprite({ u, ready, targetable, aimed
 });
 
 // ── hero medallion (170×170) ────────────────────────────────
-export const HeroSprite = memo(function HeroSprite({ heroId, side, hp, maxHp, armor, targetable, aimed }: {
-  heroId: string; side: 'me' | 'foe'; hp: number; maxHp: number; armor: number; targetable?: boolean; aimed?: boolean;
+export const HeroSprite = memo(function HeroSprite({ heroId, side, hp, maxHp, armor, corruption = 0, targetable, aimed }: {
+  heroId: string; side: 'me' | 'foe'; hp: number; maxHp: number; armor: number; corruption?: number; targetable?: boolean; aimed?: boolean;
 }) {
   const h = hero(heroId);
   const frame = useSkImage(uiMod(`hero_${h.faction}_${side}`));
@@ -83,9 +83,25 @@ export const HeroSprite = memo(function HeroSprite({ heroId, side, hp, maxHp, ar
         stroke={{ color: '#000a', width: 2.2 }} letterSpacing={0.6} />
       <Num cx={150} cy={135} value={hp} size={22} color={hp < maxHp ? '#ffd3cc' : '#fff'} />
       {armor > 0 && <ArmorBadge x={20} y={132} value={armor} />}
+      {corruption > 0 && <CorruptionRing value={corruption} />}
     </Group>
   );
 });
+
+/** 타락: a violet arc creeping round the medallion (full circle = the Ring takes its bearer), with the count. */
+function CorruptionRing({ value }: { value: number }) {
+  const frac = Math.min(1, value / 10);
+  const arc = Skia.PathBuilder.Make().addArc(Skia.XYWHRect(85 - 84, 85 - 84, 168, 168), -90, 360 * frac).detach();
+  return (
+    <Group>
+      <Path path={arc} color="#b070ff" style="stroke" strokeWidth={9} strokeCap="round" opacity={0.55}><BlurMask blur={7} style="normal" /></Path>
+      <Path path={arc} color="#d8b4ff" style="stroke" strokeWidth={3.2} strokeCap="round" />
+      <Circle cx={22} cy={40} r={15} color="#2a0f40" />
+      <Circle cx={22} cy={40} r={15} color="#b070ff" style="stroke" strokeWidth={2} />
+      <Num cx={22} cy={40.5} value={value} size={15} color="#e8d4ff" />
+    </Group>
+  );
+}
 
 const ARMOR = Skia.Path.MakeFromSVGString('M0 -16L14 -10V0C14 9 8 14 0 18C-8 14 -14 9 -14 0V-10Z')!;
 const ARMOR_IN = Skia.Path.MakeFromSVGString('M0 -11L9 -7V0C9 6 5 10 0 13C-5 10 -9 6 -9 0V-7Z')!;

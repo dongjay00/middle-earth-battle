@@ -1,0 +1,172 @@
+// Story mode: the map of Middle-earth with 15 chapter seals, and the visual-novel style dialogue scenes.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Canvas, DashPathEffect, Path, Skia } from '@shopify/react-native-skia';
+import { CARDS, CHAPTERS, HEROES, hero, isMono, type Chapter, type Line } from '../game/shared';
+import { ART } from '../assets/registry';
+import { useData } from '../game/storage';
+import { sfx } from '../game/sound';
+import { Backdrop, Btn, C, F } from './ui';
+
+export function StoryMap({ onBack, onPick }: { onBack: () => void; onPick: (c: Chapter) => void }) {
+  const { width, height } = useWindowDimensions();
+  const ins = useSafeAreaInsets();
+  const { progress } = useData();
+  const [sel, setSel] = useState<Chapter | null>(null);
+  // the map keeps its 16:9 shape: as tall as the screen on phones, as wide as the screen on tablets
+  const mw = Math.min(width, height * 16 / 9), mh = mw * 9 / 16;
+  const ox = (width - mw) / 2, oy = (height - mh) / 2;
+  const at = (c: Chapter) => ({ x: (c.map.x / 100) * mw, y: (c.map.y / 100) * mh });
+  const unlocked = (i: number) => i === 0 || progress.cleared.includes(CHAPTERS[i - 1].id);
+  const legs = useMemo(() => {
+    const done = Skia.PathBuilder.Make(), todo = Skia.PathBuilder.Make();
+    CHAPTERS.forEach((c, i) => {
+      const prev = CHAPTERS[i - 1];
+      if (!prev || prev.book !== c.book) return;
+      const a = at(prev), b = at(c);
+      (progress.cleared.includes(c.id) ? done : todo).moveTo(a.x, a.y).lineTo(b.x, b.y);
+    });
+    return { done: done.detach(), todo: todo.detach() };
+  }, [mw, progress.cleared.join()]);
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(fade, { toValue: 1, duration: 600, useNativeDriver: true }).start(); }, []);
+
+  return (
+    <View style={st.fill}>
+      <Animated.View style={{ position: 'absolute', left: ox, top: oy, width: mw, height: mh, opacity: fade }}>
+        <Image source={ART.map_world} style={{ width: mw, height: mh }} />
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Path path={legs.todo} color="#5a3a14" style="stroke" strokeWidth={2} opacity={0.5}><DashPathEffect intervals={[5, 6]} /></Path>
+          <Path path={legs.done} color="#8e1b17" style="stroke" strokeWidth={2.6} opacity={0.85}><DashPathEffect intervals={[7, 4]} /></Path>
+        </Canvas>
+        {CHAPTERS.map((c, i) => {
+          const p = at(c);
+          const done = progress.cleared.includes(c.id);
+          const open = unlocked(i);
+          const on = sel?.id === c.id;
+          return (
+            <Pressable key={c.id} hitSlop={8} onPress={() => { if (open) { sfx('page'); setSel(c); } }}
+              style={[st.node, { left: p.x - 15, top: p.y - 15 }]}>
+              <View style={[st.seal, done && st.sealDone, !open && st.sealLocked, on && st.sealOn]}>
+                <Text style={[st.sealText, !open && { color: '#9a8a70' }]}>{done ? '✓' : open ? c.num : '·'}</Text>
+              </View>
+              {(open || done) && <View style={st.labelWrap} pointerEvents="none"><Text style={st.nodeLabel} numberOfLines={1}>{c.title}</Text></View>}
+            </Pressable>
+          );
+        })}
+      </Animated.View>
+      <View style={[st.top, { left: Math.max(ins.left, 12) }]}>
+        <Pressable onPress={() => { sfx('click'); onBack(); }} style={st.back}><Text style={st.backText}>‹ 돌아가기</Text></Pressable>
+        <Text style={st.title}>스토리</Text>
+        <Text style={st.sub}>{progress.cleared.length}/{CHAPTERS.length}장 · 뜻밖의 여정에서 반지의 귀환까지</Text>
+      </View>
+      {sel && (
+        <View style={[st.panel, { right: Math.max(ins.right, 12) }]}>
+          <Image source={ART[sel.art]} style={[st.panelArt, isMono(sel.art) && { tintColor: undefined }]} />
+          <Text style={st.book}>『{sel.book}』 제{sel.num}장</Text>
+          <Text style={st.ptitle}>{sel.title}</Text>
+          <Text style={st.place}>{sel.place}</Text>
+          <View style={st.vs}>
+            <Text style={st.vsName}>{hero(sel.setup.heroes[0]).name}</Text>
+            <Text style={st.vsX}>VS</Text>
+            <Text style={st.vsName}>{hero(sel.setup.heroes[1]).name}</Text>
+          </View>
+          <Text style={st.goal}>{sel.goal}</Text>
+          <View style={st.btns}>
+            <Btn label="닫기" onPress={() => setSel(null)} />
+            <Btn label="여정 시작" primary onPress={() => { sfx('horn'); onPick(sel); }} style={{ flex: 1 }} />
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const portrait = (key: string) => {
+  if (key.startsWith('hero_') && HEROES[key.slice(5)]) return ART[HEROES[key.slice(5)].art] ?? ART[key];
+  if (CARDS[key]) return ART[CARDS[key].art] ?? ART[key];
+  return ART[key];
+};
+
+export function Dialogue({ lines, bg, title, onDone }: { lines: Line[]; bg: string; title: string; onDone: () => void }) {
+  const ins = useSafeAreaInsets();
+  const [i, setI] = useState(0);
+  const [shown, setShown] = useState(0);
+  const line = lines[i];
+  const typing = !!line && shown < line.text.length;
+  const slide = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!line) return;
+    setShown(0);
+    slide.setValue(0);
+    Animated.timing(slide, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+    const iv = setInterval(() => setShown((k) => { if (k + 1 >= line.text.length) clearInterval(iv); return k + 1; }), 28);
+    return () => clearInterval(iv);
+  }, [i]);
+  if (!line) return null;
+  const next = () => {
+    if (typing) { setShown(line.text.length); return; }
+    sfx('page');
+    if (i + 1 >= lines.length) onDone(); else setI(i + 1);
+  };
+  const narr = line.who === '해설';
+  const pic = line.portrait && !narr ? portrait(line.portrait) : undefined;
+  return (
+    <Pressable style={st.fill} onPress={next}>
+      <Backdrop source={ART[bg]} blur={1} shade="#0d0906a0" />
+      <Text style={[st.dlgTitle, { left: Math.max(ins.left, 18) }]}>{title}</Text>
+      {pic !== undefined && (
+        <Animated.View key={line.portrait} style={[st.portrait, { left: Math.max(ins.left, 24), opacity: slide, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] }]}>
+          <Image source={pic} style={st.portraitImg} />
+        </Animated.View>
+      )}
+      <Animated.View style={[st.box, narr && st.boxNarr, { left: Math.max(ins.left, 18) + (pic !== undefined ? 150 : 0), right: Math.max(ins.right, 18), opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }]}>
+        {!narr && <Text style={st.who}>{line.who}</Text>}
+        <Text style={[st.text, narr && { fontStyle: 'italic', color: '#e8dcc0' }]}>
+          {line.text.slice(0, shown)}<Text style={{ color: C.gold2 }}>{typing ? '' : '  ▼'}</Text>
+        </Text>
+      </Animated.View>
+      <Pressable style={[st.skip, { right: Math.max(ins.right, 18) }]} onPress={onDone} hitSlop={10}><Text style={st.skipText}>건너뛰기 »</Text></Pressable>
+    </Pressable>
+  );
+}
+
+const st = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: '#0d0906' },
+  node: { position: 'absolute', width: 30, alignItems: 'center', overflow: 'visible' },
+  seal: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#8e1b17', borderWidth: 2, borderColor: '#3a0806', alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  sealDone: { backgroundColor: '#5a3a14', borderColor: '#2a1606' },
+  sealLocked: { backgroundColor: '#8a7a60', borderColor: '#4a4030', transform: [{ scale: 0.7 }], opacity: 0.75 },
+  sealOn: { borderColor: '#f3d98b', transform: [{ scale: 1.15 }] },
+  sealText: { fontFamily: F.latin, fontSize: 13, color: '#f6e8c2', fontWeight: '700' },
+  labelWrap: { position: 'absolute', top: 31, left: -60, width: 150, alignItems: 'center' },
+  nodeLabel: { fontFamily: F.x, fontSize: 10, color: '#2a1606', overflow: 'hidden',
+    backgroundColor: '#f3e6c4dd', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, borderWidth: 0.5, borderColor: '#6b461288' },
+  top: { position: 'absolute', top: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  back: { borderWidth: 1, borderColor: '#6b4612', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 3, backgroundColor: '#f3e6c4cc' },
+  backText: { fontFamily: F.b, color: '#3b2a12', fontSize: 12 },
+  title: { fontFamily: F.x, fontSize: 22, color: '#2a1606', letterSpacing: 4, textShadowColor: '#f3e6c4', textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },
+  sub: { fontFamily: F.b, fontSize: 11, color: '#3b2a12', backgroundColor: '#f3e6c4aa', paddingHorizontal: 6, borderRadius: 3 },
+  panel: { position: 'absolute', top: 12, bottom: 12, width: 250, backgroundColor: '#efe0bd', borderWidth: 3, borderColor: '#6b4612', borderRadius: 4, padding: 12,
+    shadowColor: '#000', shadowOpacity: 0.7, shadowRadius: 14, elevation: 12 },
+  panelArt: { width: '100%', height: 92, borderRadius: 3, backgroundColor: '#0002' },
+  book: { fontFamily: F.b, fontSize: 11, color: C.ink2, marginTop: 8 },
+  ptitle: { fontFamily: F.x, fontSize: 19, color: C.ink, marginTop: 2 },
+  place: { fontFamily: F.r, fontSize: 11, color: C.ink2, marginTop: 2 },
+  vs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  vsName: { fontFamily: F.x, fontSize: 12.5, color: C.ink, flexShrink: 1 },
+  vsX: { fontFamily: F.latin, fontSize: 11, color: '#8e1b17', fontWeight: '700' },
+  goal: { fontFamily: F.r, fontSize: 11.5, lineHeight: 17, color: C.ink, marginTop: 8, padding: 8, backgroundColor: '#0001', borderLeftWidth: 3, borderLeftColor: '#6b4612' },
+  btns: { flexDirection: 'row', gap: 8, marginTop: 'auto' },
+  dlgTitle: { position: 'absolute', top: 14, fontFamily: F.x, fontSize: 15, color: C.gold, letterSpacing: 3 },
+  portrait: { position: 'absolute', bottom: 18, width: 140, height: 176, borderRadius: 4, borderWidth: 3, borderColor: '#c9a24a', overflow: 'hidden', backgroundColor: '#000' },
+  portraitImg: { width: '100%', height: '100%' },
+  box: { position: 'absolute', bottom: 18, minHeight: 104, backgroundColor: '#140d07ee', borderWidth: 1, borderColor: '#c9a24a99', borderRadius: 4, paddingHorizontal: 18, paddingVertical: 12 },
+  boxNarr: { backgroundColor: '#0d0906dd' },
+  who: { fontFamily: F.x, fontSize: 15, color: C.gold, marginBottom: 6, letterSpacing: 2 },
+  text: { fontFamily: F.r, fontSize: 15, lineHeight: 24, color: '#f3ead6' },
+  skip: { position: 'absolute', top: 12, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#c9a24a88', borderRadius: 3, backgroundColor: '#0008' },
+  skipText: { fontFamily: F.b, fontSize: 12, color: '#e6d3a8' },
+});

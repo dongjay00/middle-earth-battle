@@ -1,7 +1,8 @@
 // Captures the web frames as transparent PNGs for the mobile app, then converts them to WebP.
-// 1) npm run dev (port 5317)   2) ego-browser nodejs < scripts/export-app-art.mjs   3) node scripts/webp-app-art.mjs
+// 1) npm run dev (port 5317)   2) sh scripts/run-ego.sh scripts/export-app-art.mjs mobile/assets/ui   3) node scripts/webp-app-art.mjs
 // Each element marked data-export on the #appexport page (src/ui/AppExport.tsx) becomes mobile/assets/ui/<name>.png at 3×.
-const OUT = new URL('../mobile/assets/ui/', import.meta.url).pathname;
+// OUT is filled in by the runner (scripts/run-ego.sh), which pipes this file to ego-browser.
+const OUT = globalThis.OUT_DIR ?? '__OUT__';
 const task = await taskSpace('middle-earth-battle appexport');
 const page = task.page('p1');
 await page.cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 3, mobile: false });
