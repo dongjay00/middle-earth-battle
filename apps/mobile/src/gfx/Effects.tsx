@@ -1,6 +1,6 @@
 // Short-lived effects: floating numbers, spark bursts, projectiles, area flashes. Each removes itself via onDone.
 import { useEffect } from 'react';
-import { BlurMask, Circle, Group, Rect, RadialGradient, vec } from '@shopify/react-native-skia';
+import { Circle, Group, Rect, RadialGradient, vec } from '@shopify/react-native-skia';
 import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Txt } from './text';
@@ -38,7 +38,7 @@ function Spark({ t, a, d, x, y, color }: { t: { value: number }; a: number; d: n
   const cy = useDerivedValue(() => y + Math.sin(a) * d * t.value + 18 * t.value * t.value);
   const r = useDerivedValue(() => 3.2 * (1 - t.value) + 0.4);
   const op = useDerivedValue(() => 1 - t.value);
-  return <Circle cx={cx} cy={cy} r={r} color={color} opacity={op}><BlurMask blur={1.5} style="solid" /></Circle>;
+  return <Circle cx={cx} cy={cy} r={r} color={color} opacity={op} />;
 }
 function Burst({ fx, onDone }: { fx: Extract<Fx, { k: 'burst' }>; onDone: () => void }) {
   const t = useProgress(620, onDone);
@@ -48,7 +48,7 @@ function Burst({ fx, onDone }: { fx: Extract<Fx, { k: 'burst' }>; onDone: () => 
   const ringOp = useDerivedValue(() => 0.8 * (1 - t.value));
   return (
     <Group>
-      <Circle cx={fx.x} cy={fx.y} r={ring} color={fx.color} style="stroke" strokeWidth={3} opacity={ringOp}><BlurMask blur={4} style="solid" /></Circle>
+      <Circle cx={fx.x} cy={fx.y} r={ring} color={fx.color} style="stroke" strokeWidth={5} opacity={ringOp} />
       {parts.map((p, i) => <Spark key={i} t={t} a={p.a} d={p.d} x={fx.x} y={fx.y} color={fx.color} />)}
     </Group>
   );
@@ -60,7 +60,8 @@ function Bolt({ fx, onDone }: { fx: Extract<Fx, { k: 'bolt' }>; onDone: () => vo
   const cy = useDerivedValue(() => fx.y + (fx.ty - fx.y) * t.value - Math.sin(t.value * Math.PI) * 40);
   return (
     <Group>
-      <Circle cx={cx} cy={cy} r={11} color={fx.color} opacity={0.55}><BlurMask blur={10} style="normal" /></Circle>
+      <Circle cx={cx} cy={cy} r={14} color={fx.color} opacity={0.22} />
+      <Circle cx={cx} cy={cy} r={9} color={fx.color} opacity={0.45} />
       <Circle cx={cx} cy={cy} r={4.5} color="#fff8e0" />
     </Group>
   );

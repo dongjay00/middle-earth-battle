@@ -175,7 +175,7 @@ export const CardThumb = memo(function CardThumb({ cardId, width, dim }: { cardI
   return (
     <Canvas style={{ width, height: (210 + PADU * 2) * s }}>
       <Group transform={[{ scale: s }, { translateX: PADU }, { translateY: PADU }]}>
-        <CardSprite cardId={cardId} dim={dim} shadow={false} />
+        <CardSprite cardId={cardId} dim={dim} shadow={false} bake={false} />
       </Group>
     </Canvas>
   );

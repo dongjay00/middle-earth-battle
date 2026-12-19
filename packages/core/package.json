@@ -1,7 +1,7 @@
 {
   "name": "@meb/core",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "type": "module",
   "description": "Game rules shared by the web and mobile apps: engine, AI, story chapters, deck rules (TypeScript source, no build step).",
   "exports": {

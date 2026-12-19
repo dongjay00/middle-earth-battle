@@ -21,6 +21,7 @@ import { foeHandXY, H, handXY, insertIndex, makeLayout, S, unitXY, type Layout }
 import { CardSprite, cardImageMods } from '../gfx/CardSprite';
 import { CardBackSprite, HeroSprite, HopeGem, LocationSprite, PowerSprite, UnitSprite } from '../gfx/BoardSprites';
 import { Mover, registry } from '../gfx/Mover';
+import { Baked } from '../gfx/bake';
 import { EffectLayer, type Fx } from '../gfx/Effects';
 import { Num, Txt } from '../gfx/text';
 import { artMod, preload, texMod, uiMod, useSkImage } from '../gfx/images';
@@ -457,15 +458,14 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
             <Rect x={0} y={0} width={L.W} height={H}>
               <LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={['#0006', '#0000', '#0000', '#0007']} positions={[0, 0.25, 0.75, 1]} />
             </Rect>
-            <RoundedRect x={L.matL} y={L.matT} width={L.matR - L.matL} height={L.matB - L.matT} r={12} color="#000">
-              <Shadow dx={0} dy={10} blur={16} color="#000d" shadowOnly />
-            </RoundedRect>
+            <Baked id={`matshadow${L.matL}:${L.matR}`} make={() => ({ x: L.matL - 40, y: L.matT - 30, w: L.matR - L.matL + 80, h: L.matB - L.matT + 80, element:
+              <RoundedRect x={L.matL} y={L.matT} width={L.matR - L.matL} height={L.matB - L.matT} r={12} color="#000"><Shadow dx={0} dy={10} blur={16} color="#000d" shadowOnly /></RoundedRect> })} />
             {mat && (
               <Group clip={Skia.RRectXY(Skia.XYWHRect(L.matL, L.matT, L.matR - L.matL, L.matB - L.matT), 12, 12)}>
                 <Image image={mat} x={L.matL} y={L.matT} width={L.matR - L.matL} height={L.matB - L.matT} fit="fill" />
               </Group>
             )}
-            <MatFrame L={L} />
+            <Baked id={`matframe${L.matL}:${L.matR}`} make={() => ({ x: L.matL - 20, y: L.matT - 20, w: L.matR - L.matL + 40, h: L.matB - L.matT + 40, element: <MatFrame L={L} /> })} />
             <MatEmblem faction={hero(foe.hero.heroId).faction} x={L.boardCx} y={L.rowY[FOE]} />
             <MatEmblem faction={hero(me.hero.heroId).faction} x={L.boardCx} y={L.rowY[ME]} />
 
@@ -478,7 +478,8 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
                   {Array.from({ length: Math.min(4, Math.ceil(n / 8)) }, (_, i) => (
                     <Group key={i} transform={[{ translateX: d.x + i * 1.4 }, { translateY: d.y + i * 1.4 }, { scale: S.deck * 0.72 }]}><CardBackSprite /></Group>
                   ))}
-                  <Circle cx={d.x - 34} cy={d.y + 26} r={11} color="#1a0e05"><Shadow dx={0} dy={2} blur={2} color="#000b" /></Circle>
+                  <Circle cx={d.x - 34} cy={d.y + 28} r={11} color="#000" opacity={0.5} />
+                  <Circle cx={d.x - 34} cy={d.y + 26} r={11} color="#1a0e05" />
                   <Circle cx={d.x - 34} cy={d.y + 26} r={11} color="#c9a24a" style="stroke" strokeWidth={1.2} />
                   <Num cx={d.x - 34} cy={d.y + 26} value={n} size={11} />
                 </Group>
@@ -545,7 +546,8 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
                 <Mover key={c.uid} x={focused ? Math.min(Math.max(q.x, 100), L.W - 100) : q.x} y={focused ? H - 132 : q.y} s={focused ? 1.12 : S.hand} r={focused ? 0 : q.r}
                   from={{ ...L.deckPos[ME], s: S.deck, r: -20 }} dur={focused ? 180 : 340}>
                   <Group transform={[{ translateX: -75 }, { translateY: -105 }]}>
-                    {playable && <RoundedRect x={-3} y={-3} width={156} height={216} r={13} color="#7dff8a" opacity={0.85}><BlurMask blur={9} style="outer" /></RoundedRect>}
+                    {playable && <Baked id="handglow" make={() => ({ x: -24, y: -24, w: 198, h: 258, element:
+                      <RoundedRect x={-3} y={-3} width={156} height={216} r={13} color="#7dff8a" opacity={0.85}><BlurMask blur={9} style="outer" /></RoundedRect> })} />}
                     <CardSprite cardId={c.cardId} cost={costOf(view, ME, c.uid)} />
                   </Group>
                 </Mover>
@@ -565,7 +567,7 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
             {/* attack arrow */}
             {aimFrom && (
               <Group>
-                <Path path={arrow} color="#ff5a3a" style="stroke" strokeWidth={9} strokeCap="round" opacity={0.45}><BlurMask blur={6} style="normal" /></Path>
+                <Path path={arrow} color="#ff5a3a" style="stroke" strokeWidth={10} strokeCap="round" opacity={0.3} />
                 <Path path={arrow} color="#ffd0b0" style="stroke" strokeWidth={3.2} strokeCap="round" />
               </Group>
             )}

@@ -2,6 +2,7 @@
 // vellum → illustration (clipped to the art window) → metal frame → faction watermark → text and numbers.
 import { memo } from 'react';
 import { Group, Image, RoundedRect, Shadow } from '@shopify/react-native-skia';
+import { Baked } from './bake';
 import { card, artKeyOfCard, isMono, TRIBE_NAME, TYPE_NAME, FACTION_NAME, KEYWORDS } from '../game/shared';
 import { useSkImage, artMod, uiMod } from './images';
 import { Art } from './Art';
@@ -20,8 +21,10 @@ export const cardImageMods = (cardId: string) => {
 
 const FULL = { x: -PAD, y: -PAD, width: CARD_W + PAD * 2, height: CARD_H + PAD * 2 };
 
-export const CardSprite = memo(function CardSprite({ cardId, cost, dim, shadow = true }: {
+export const CardSprite = memo(function CardSprite({ cardId, cost, dim, shadow = true, bake = true }: {
   cardId: string; cost?: number; dim?: boolean; shadow?: boolean;
+  /** Draw the finished card from a cached image (battle: dozens of text runs per card per frame otherwise). */
+  bake?: boolean;
 }) {
   const c = card(cardId);
   const vellum = useSkImage(uiMod(`vellum_${c.faction}`));
@@ -33,13 +36,8 @@ export const CardSprite = memo(function CardSprite({ cardId, cost, dim, shadow =
   const plaque = c.type === 'unit' ? (c.tribe ? TRIBE_NAME[c.tribe] : FACTION_NAME[c.faction]) : TYPE_NAME[c.type];
   const nameSize = c.name.length > 9 ? 10 : c.name.length > 7 ? 11 : 12.5;
   const es = 44 / 100; // emblem drawn 44 units wide (PNG is 100 + padding)
-  return (
-    <Group opacity={dim ? 0.55 : 1}>
-      {shadow && (
-        <RoundedRect x={4} y={6} width={CARD_W - 8} height={CARD_H - 6} r={10} color="#000">
-          <Shadow dx={0} dy={5} blur={7} color="#000c" shadowOnly />
-        </RoundedRect>
-      )}
+  const face = (
+    <Group>
       {vellum && <Image image={vellum} {...FULL} fit="fill" />}
       <Group clip={WINDOW[c.type]}>
         <Art image={art} x={15} y={13} width={120} height={100} pos={c.artPos} mono={isMono(artKeyOfCard(cardId))} />
@@ -54,6 +52,15 @@ export const CardSprite = memo(function CardSprite({ cardId, cost, dim, shadow =
       {c.type === 'unit' && <Num cx={16} cy={194.5} value={c.attack ?? 0} size={17} />}
       {c.type === 'unit' && <Num cx={134} cy={192} value={c.health ?? 0} size={17} />}
       {c.type === 'location' && <Num cx={134} cy={194.5} value={c.duration ?? 0} size={15} />}
+    </Group>
+  );
+  return (
+    <Group opacity={dim ? 0.55 : 1}>
+      {shadow && <Baked id="cshadow" make={() => ({ x: -20, y: -16, w: CARD_W + 40, h: CARD_H + 44, element:
+        <RoundedRect x={4} y={6} width={CARD_W - 8} height={CARD_H - 6} r={10} color="#000"><Shadow dx={0} dy={5} blur={7} color="#000c" shadowOnly /></RoundedRect> })} />}
+      {bake && vellum && frame && emblem && art
+        ? <Baked id={`card:${cardId}:${shown}`} make={() => ({ x: -PAD - 4, y: -PAD - 4, w: CARD_W + PAD * 2 + 8, h: CARD_H + PAD * 2 + 8, element: face })} fallback={face} />
+        : face}
     </Group>
   );
 });

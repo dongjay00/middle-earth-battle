@@ -1,12 +1,13 @@
 // Battlefield pieces, each drawn in its own unit box with the origin at its centre.
 import { memo } from 'react';
 import {
-  Circle, Group, Image, Path, RadialGradient, Shadow, Skia, vec, BlurMask, ColorMatrix,
+  Circle, Group, Image, Path, RadialGradient, Skia, vec, BlurMask, ColorMatrix,
 } from '@shopify/react-native-skia';
 import { card, hero, artKeyOfCard, artKeyOfHero, isMono, type Unit, type Faction } from '../game/shared';
 import { useSkImage, artMod, uiMod } from './images';
 import { Art } from './Art';
 import { Num, Txt } from './text';
+import { Baked } from './bake';
 import { HERO_PORTRAIT, HERO_SIZE, PAD, POWER_SIZE, TOKEN, TOKEN_H, TOKEN_W, LOC_OVAL, LOC_W, LOC_H } from './geometry';
 
 const padded = (w: number, h: number) => ({ x: -PAD, y: -PAD, width: w + PAD * 2, height: h + PAD * 2 });
@@ -29,36 +30,38 @@ export const UnitSprite = memo(function UnitSprite({ u, ready, targetable, aimed
   const stealth = u.keywords.includes('stealth');
   const ward = u.keywords.includes('ward');
   const glow = aimed ? '#ffd76a' : targetable ? '#ff5a3a' : ready ? '#7dff8a' : null;
-  return (
-    <Group transform={[{ translateX: -TOKEN_W / 2 }, { translateY: -TOKEN_H / 2 }]}>
-      {/* contact shadow on the mat */}
-      <Path path={shape} color="#000" opacity={0.75} transform={[{ translateY: 7 }]}>
-        <BlurMask blur={7} style="normal" />
-      </Path>
-      {glow && (
-        <Path path={shape} color={glow} style="stroke" strokeWidth={9} opacity={0.9}>
-          <BlurMask blur={8} style="normal" />
-        </Path>
-      )}
+  const asleep = u.sleeping && !u.keywords.includes('charge') && !u.keywords.includes('rush');
+  const faceKey = `${unitKey(u)}|${asleep ? 1 : 0}`;
+  const face = (
+    <Group>
       <Group clip={shape} opacity={stealth ? 0.6 : 1}>
         <Art image={art} x={0} y={0} width={TOKEN_W} height={TOKEN_H} pos={c.artPos} mono={isMono(artKeyOfCard(u.cardId))} />
         {u.stunned && <Path path={shape} color="#6ab6ff" opacity={0.35} />}
       </Group>
       {frame && <Image image={frame} {...padded(TOKEN_W, TOKEN_H)} fit="fill" />}
-      {ward && (
-        <Path path={shape} color="#ffe9a0" style="stroke" strokeWidth={4} opacity={0.85}>
-          <BlurMask blur={4} style="solid" />
-        </Path>
-      )}
+      {ward && <Path path={shape} color="#ffe9a0" style="stroke" strokeWidth={4} opacity={0.85}><BlurMask blur={4} style="solid" /></Path>}
       {u.stunned && <Txt x={0} y={58} centerY text="기절" size={16} width={TOKEN_W} weight={800} color="#dff1ff" stroke={{ color: '#0a2a4a', width: 3 }} />}
-      {u.sleeping && !u.keywords.includes('charge') && !u.keywords.includes('rush') && (
-        <Txt x={60} y={30} centerY text="z z" size={14} width={40} weight={800} color="#f3e8c8" stroke={{ color: '#000a', width: 2.5 }} />
-      )}
+      {asleep && <Txt x={60} y={30} centerY text="z z" size={14} width={40} weight={800} color="#f3e8c8" stroke={{ color: '#000a', width: 2.5 }} />}
       <Num cx={12} cy={126.5} value={u.atk} size={17} color={atkColor} />
       <Num cx={100} cy={123} value={Math.max(0, u.hp)} size={17} color={hpColor} />
     </Group>
   );
-});
+  return (
+    <Group transform={[{ translateX: -TOKEN_W / 2 }, { translateY: -TOKEN_H / 2 }]}>
+      {/* contact shadow on the mat, and the ready/target glow: blurred once, reused (see bake.tsx) */}
+      <Baked id={`ushadow${guard ? 'g' : 'a'}`} make={() => ({ x: -24, y: -24, w: TOKEN_W + 48, h: TOKEN_H + 48, element:
+        <Path path={shape} color="#000" opacity={0.75} transform={[{ translateY: 7 }]}><BlurMask blur={7} style="normal" /></Path> })} />
+      {glow && <Baked id={`uglow${guard ? 'g' : 'a'}${glow}`} make={() => ({ x: -24, y: -24, w: TOKEN_W + 48, h: TOKEN_H + 48, element:
+        <Path path={shape} color={glow} style="stroke" strokeWidth={9} opacity={0.9}><BlurMask blur={8} style="normal" /></Path> })} />}
+      {frame && art
+        ? <Baked id={`unit:${faceKey}`} make={() => ({ x: -PAD - 6, y: -PAD - 6, w: TOKEN_W + PAD * 2 + 12, h: TOKEN_H + PAD * 2 + 12, element: face })} fallback={face} />
+        : face}
+    </Group>
+  );
+}, (a, b) => a.ready === b.ready && a.targetable === b.targetable && a.aimed === b.aimed && unitKey(a.u) === unitKey(b.u));
+
+/** Everything a unit token shows; snapshots are fresh objects every event, so compare by value. */
+const unitKey = (u: Unit) => `${u.cardId}|${u.atk}|${u.hp}|${u.maxHp}|${[...u.keywords].sort().join(',')}|${u.stunned ? 1 : 0}|${u.sleeping ? 1 : 0}`;
 
 // ── hero medallion (170×170) ────────────────────────────────
 export const HeroSprite = memo(function HeroSprite({ heroId, side, hp, maxHp, armor, corruption = 0, targetable, aimed }: {
@@ -69,10 +72,8 @@ export const HeroSprite = memo(function HeroSprite({ heroId, side, hp, maxHp, ar
   const key = artKeyOfHero(heroId);
   const art = useSkImage(artMod(key));
   const glow = aimed ? '#ffd76a' : targetable ? '#ff5a3a' : null;
-  return (
-    <Group transform={[{ translateX: -HERO_SIZE / 2 }, { translateY: -HERO_SIZE / 2 }]}>
-      <Circle cx={85} cy={92} r={76} color="#000" opacity={0.7}><BlurMask blur={10} style="normal" /></Circle>
-      {glow && <Circle cx={85} cy={85} r={80} color={glow} style="stroke" strokeWidth={10}><BlurMask blur={10} style="normal" /></Circle>}
+  const face = (
+    <Group>
       <Group clip={HERO_PORTRAIT}>
         <Art image={art} x={17} y={17} width={136} height={136} pos={h.artPos ?? 'center 25%'} mono={isMono(key)} />
         {/* inner shadow of the medallion */}
@@ -86,6 +87,17 @@ export const HeroSprite = memo(function HeroSprite({ heroId, side, hp, maxHp, ar
       {corruption > 0 && <CorruptionRing value={corruption} />}
     </Group>
   );
+  return (
+    <Group transform={[{ translateX: -HERO_SIZE / 2 }, { translateY: -HERO_SIZE / 2 }]}>
+      <Baked id="hshadow" make={() => ({ x: -20, y: -14, w: 210, h: 214, element:
+        <Circle cx={85} cy={92} r={76} color="#000" opacity={0.7}><BlurMask blur={10} style="normal" /></Circle> })} />
+      {glow && <Baked id={`hglow${glow}`} make={() => ({ x: -24, y: -24, w: 218, h: 218, element:
+        <Circle cx={85} cy={85} r={80} color={glow} style="stroke" strokeWidth={10}><BlurMask blur={10} style="normal" /></Circle> })} />}
+      {frame && art
+        ? <Baked id={`hero:${heroId}:${side}:${hp}:${maxHp}:${armor}:${corruption}`} make={() => ({ x: -PAD - 10, y: -PAD - 10, w: HERO_SIZE + PAD * 2 + 20, h: HERO_SIZE + PAD * 2 + 20, element: face })} fallback={face} />
+        : face}
+    </Group>
+  );
 });
 
 /** 타락: a violet arc creeping round the medallion (full circle = the Ring takes its bearer), with the count. */
@@ -94,7 +106,7 @@ function CorruptionRing({ value }: { value: number }) {
   const arc = Skia.PathBuilder.Make().addArc(Skia.XYWHRect(85 - 84, 85 - 84, 168, 168), -90, 360 * frac).detach();
   return (
     <Group>
-      <Path path={arc} color="#b070ff" style="stroke" strokeWidth={9} strokeCap="round" opacity={0.55}><BlurMask blur={7} style="normal" /></Path>
+      <Path path={arc} color="#b070ff" style="stroke" strokeWidth={10} strokeCap="round" opacity={0.3} />
       <Path path={arc} color="#d8b4ff" style="stroke" strokeWidth={3.2} strokeCap="round" />
       <Circle cx={22} cy={40} r={15} color="#2a0f40" />
       <Circle cx={22} cy={40} r={15} color="#b070ff" style="stroke" strokeWidth={2} />
@@ -108,7 +120,8 @@ const ARMOR_IN = Skia.Path.MakeFromSVGString('M0 -11L9 -7V0C9 6 5 10 0 13C-5 10 
 function ArmorBadge({ x, y, value }: { x: number; y: number; value: number }) {
   return (
     <Group transform={[{ translateX: x }, { translateY: y }, { scale: 1.3 }]}>
-      <Path path={ARMOR} color="#b4b8be"><Shadow dx={0} dy={2} blur={2} color="#000a" /></Path>
+      <Path path={ARMOR} color="#000" opacity={0.55} transform={[{ translateY: 2 }]} />
+      <Path path={ARMOR} color="#b4b8be" />
       <Path path={ARMOR} color="#1a1008" style="stroke" strokeWidth={1} />
       <Path path={ARMOR_IN} color="#5a5e66" />
       <Num cx={0} cy={1} value={value} size={13} />
@@ -123,10 +136,8 @@ export const PowerSprite = memo(function PowerSprite({ faction, cost, name, used
   const frame = useSkImage(uiMod(`power_${faction}`));
   const emblem = useSkImage(uiMod(`emblem_${faction}`));
   const es = 0.42;
-  return (
-    <Group transform={[{ translateX: -POWER_SIZE / 2 }, { translateY: -POWER_SIZE / 2 }]}>
-      <Circle cx={39} cy={43} r={36} color="#000" opacity={0.65}><BlurMask blur={6} style="normal" /></Circle>
-      {usable && <Circle cx={39} cy={39} r={37} color="#7dff8a" style="stroke" strokeWidth={6}><BlurMask blur={7} style="normal" /></Circle>}
+  const face = (
+    <Group>
       <Circle cx={39} cy={39} r={31}>
         <RadialGradient c={vec(33, 30)} r={40} colors={used ? ['#4a4038', '#141008'] : ['#6b4a22', '#1a0e04']} />
       </Circle>
@@ -141,6 +152,17 @@ export const PowerSprite = memo(function PowerSprite({ faction, cost, name, used
       <Num cx={39} cy={1.5} value={cost} size={15} />
     </Group>
   );
+  return (
+    <Group transform={[{ translateX: -POWER_SIZE / 2 }, { translateY: -POWER_SIZE / 2 }]}>
+      <Baked id="pshadow" make={() => ({ x: -16, y: -12, w: 110, h: 110, element:
+        <Circle cx={39} cy={43} r={36} color="#000" opacity={0.65}><BlurMask blur={6} style="normal" /></Circle> })} />
+      {usable && <Baked id="pglow" make={() => ({ x: -20, y: -20, w: 118, h: 118, element:
+        <Circle cx={39} cy={39} r={37} color="#7dff8a" style="stroke" strokeWidth={6}><BlurMask blur={7} style="normal" /></Circle> })} />}
+      {frame && emblem
+        ? <Baked id={`power:${faction}:${cost}:${name}:${used ? 1 : 0}`} make={() => ({ x: -PAD - 6, y: -PAD - 10, w: POWER_SIZE + PAD * 2 + 12, h: POWER_SIZE + PAD * 2 + 22, element: face })} fallback={face} />
+        : face}
+    </Group>
+  );
 });
 
 // ── location (96×116) ───────────────────────────────────────
@@ -150,7 +172,8 @@ export const LocationSprite = memo(function LocationSprite({ cardId, turns }: { 
   const art = useSkImage(artMod(artKeyOfCard(cardId)));
   return (
     <Group transform={[{ translateX: -LOC_W / 2 }, { translateY: -LOC_H / 2 }]}>
-      <Path path={LOC_OVAL} color="#000" opacity={0.6} transform={[{ translateY: 5 }]}><BlurMask blur={6} style="normal" /></Path>
+      <Baked id="lshadow" make={() => ({ x: -18, y: -18, w: LOC_W + 36, h: LOC_H + 40, element:
+        <Path path={LOC_OVAL} color="#000" opacity={0.6} transform={[{ translateY: 5 }]}><BlurMask blur={6} style="normal" /></Path> })} />
       <Group clip={LOC_OVAL}>
         <Art image={art} x={0} y={0} width={LOC_W} height={LOC_H} pos={c.artPos} mono={isMono(artKeyOfCard(cardId))} />
       </Group>
@@ -180,7 +203,8 @@ const STAR = star8(10, 5);
 export function HopeGem({ x, y, lit, open, size = 1 }: { x: number; y: number; lit: boolean; open: boolean; size?: number }) {
   return (
     <Group transform={[{ translateX: x }, { translateY: y }, { scale: size }]} opacity={lit ? 1 : open ? 0.45 : 0.16}>
-      {lit && <Circle cx={0} cy={0} r={9} color="#7fc3ff" opacity={0.6}><BlurMask blur={6} style="normal" /></Circle>}
+      {lit && <Baked id="gemglow" make={() => ({ x: -22, y: -22, w: 44, h: 44, element:
+        <Circle cx={0} cy={0} r={9} color="#7fc3ff" opacity={0.6}><BlurMask blur={6} style="normal" /></Circle> })} />}
       <Path path={STAR}>
         <RadialGradient c={vec(-2, -3)} r={12} colors={lit ? ['#ffffff', '#bfe3ff', '#2f6fb5', '#0f2a4d'] : ['#7a8898', '#2a3440']} />
       </Path>
