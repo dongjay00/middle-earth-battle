@@ -1,7 +1,7 @@
 {
   "name": "middle-earth-battle",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "가운데땅 전투: 톨킨 팬 카드 배틀 게임 (web · iOS · Android)",
   "workspaces": [
     "packages/*",

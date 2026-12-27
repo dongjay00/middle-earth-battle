@@ -19,6 +19,8 @@ export interface Setup {
   startLocation?: [string | null, string | null];
   heroHp?: [number | undefined, number | undefined];
   openingHand?: [string[], string[]];
+  /** Keep decks in the given order (top card first): used by the scripted tutorial. */
+  noShuffle?: boolean;
 }
 
 function makePlayer(s: GameState, id: PlayerId, heroId: string, deck: string[], hp?: number): PlayerState {
@@ -49,7 +51,7 @@ export function createGame(setup: Setup): { state: GameState; events: StampedEve
     makePlayer(s, 0, setup.heroes[0], setup.decks[0], setup.heroHp?.[0]),
     makePlayer(s, 1, setup.heroes[1], setup.decks[1], setup.heroHp?.[1]),
   ];
-  for (const p of s.players) shuffle(s, p.deck);
+  if (!setup.noShuffle) for (const p of s.players) shuffle(s, p.deck);
   // Opening hands: pull requested cards to top
   setup.openingHand?.forEach((ids, p) => {
     const deck = s.players[p].deck;

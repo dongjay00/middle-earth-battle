@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { ART } from '../assets/registry';
 import { CARDS, CHAPTERS } from '../game/shared';
+import { TUTORIAL_ID } from '@meb/core/tutorial/tutorial';
 import { useData } from '../game/storage';
 import { sfx, toggleSound, setMood } from '../game/sound';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,7 +13,7 @@ import { Backdrop, C, F, GoldTitle } from './ui';
 
 const LEATHER = require('../../assets/tex/leather.jpg');
 
-export type MenuTarget = 'story' | 'versus' | 'decks' | 'collection' | 'credits';
+export type MenuTarget = 'tutorial' | 'story' | 'versus' | 'decks' | 'collection' | 'credits';
 
 export function Menu({ go }: { go: (t: MenuTarget) => void }) {
   const ins = useSafeAreaInsets();
@@ -24,7 +25,8 @@ export function Menu({ go }: { go: (t: MenuTarget) => void }) {
   }, []);
   const collectible = Object.values(CARDS).filter((c) => !c.token && !c.story).length;
   const items: [MenuTarget, string, string][] = [
-    ['story', '스토리', `『호빗』에서 『반지의 제왕』까지 · ${progress.cleared.length}/${CHAPTERS.length}장`],
+    ['tutorial', '튜토리얼', progress.cleared.includes(TUTORIAL_ID) ? '규칙 다시 익히기 · 완료' : '처음이라면 여기부터'],
+    ['story', '스토리', `『호빗』·『반지의 제왕』 · ${CHAPTERS.filter((c) => progress.cleared.includes(c.id)).length}/${CHAPTERS.length}장`],
     ['versus', '1인 대전', '컴퓨터와 겨루기'],
     ['decks', '덱 편집', '나만의 30장 덱 만들기'],
     ['collection', '카드 도감', `${collectible}장의 카드`],
@@ -46,7 +48,7 @@ export function Menu({ go }: { go: (t: MenuTarget) => void }) {
         </Animated.View>
         <Animated.View style={[styles.grid, fadeUp(14)]}>
           {items.map(([k, label, sub]) => (
-            <Pressable key={k} onPress={() => { sfx('click'); go(k); }} style={({ pressed }) => [styles.btn, k === 'story' && styles.btnWide, pressed && styles.btnPressed]}>
+            <Pressable key={k} onPress={() => { sfx('click'); go(k); }} style={({ pressed }) => [styles.btn, pressed && styles.btnPressed]}>
               {({ pressed }) => (
                 <>
                   <ImageBackground source={LEATHER} style={[StyleSheet.absoluteFill, styles.btnFace]} imageStyle={{ opacity: 0.85 }}>
@@ -88,7 +90,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 24, width: 640 },
   btn: { width: 200, height: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1d1206', borderWidth: 1, borderColor: '#c9a24acc', borderRadius: 5,
     boxShadow: '0 8px 18px #000000d0, 0 0 0 1px #000000aa, inset 0 1px 0 #ffffff26' },
-  btnWide: { width: 410 },
   btnPressed: { borderColor: '#fff3c4', transform: [{ translateY: 2 }], boxShadow: '0 3px 8px #000000d0, 0 0 16px #e2b45355, inset 0 2px 6px #000000aa' },
   btnFace: { borderRadius: 4, overflow: 'hidden' },
   btnRim: { position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: 3, borderWidth: 1, borderColor: '#c9a24a44' },

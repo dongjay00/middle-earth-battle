@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { CARDS, HEROES, hero, card } from '@meb/core/engine/ops';
 import { CHAPTERS, type Chapter, type Line } from '@meb/core/story/chapters';
+import { TUTORIAL_ID } from '@meb/core/tutorial/tutorial';
 import { CardView, FACTION_NAME } from './CardView';
 import { Emblem } from './Icons';
 import { artUrl, heroArt, credits, isMono, cardArt } from './art';
@@ -12,7 +13,7 @@ import { particles } from './particles';
 // ═══════════════════════════════════════════════════════════
 //  MAIN MENU
 // ═══════════════════════════════════════════════════════════
-export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'decks' | 'collection' | 'credits' | 'online') => void }) {
+export function MainMenu({ go }: { go: (s: 'tutorial' | 'story' | 'versus' | 'decks' | 'collection' | 'credits' | 'online') => void }) {
   const [snd, setSnd] = useState(soundOn());
   const canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLDivElement>(null);
@@ -41,14 +42,17 @@ export function MainMenu({ go }: { go: (s: 'story' | 'versus' | 'decks' | 'colle
         <div className="mt-sub">반지 전쟁의 카드 연대기</div>
       </div>
       <div className="menu-list">
-        {item('story', '스토리', `『호빗』에서 『반지의 제왕』까지 · ${prog.cleared.length}/${CHAPTERS.length}장`)}
+        {item('tutorial', '튜토리얼', prog.cleared.includes(TUTORIAL_ID) ? '규칙 다시 익히기 · 완료' : '처음이라면 여기부터')}
+        {item('story', '스토리', `『호빗』에서 『반지의 제왕』까지 · ${CHAPTERS.filter((c) => prog.cleared.includes(c.id)).length}/${CHAPTERS.length}장`)}
         {item('versus', '1인 대전', '컴퓨터와 겨루기')}
         {item('decks', '덱 편집', '나만의 30장 덱 만들기')}
-        {item('online', '온라인 대전', '준비 중', true)}
         {item('collection', '카드 도감', `${Object.values(CARDS).filter((c) => !c.token && !c.story).length}장의 카드`)}
-        {item('credits', '그림 출처', '퍼블릭 도메인 삽화 목록')}
+        {item('online', '온라인 대전', '준비 중', true)}
       </div>
-      <button className="snd-toggle" onClick={() => setSnd(toggleSound())}>{snd ? '♪ 소리 켜짐' : '♪ 소리 꺼짐'}</button>
+      <div className="menu-corner">
+        <button className="snd-toggle" onClick={() => setSnd(toggleSound())}>{snd ? '♪ 소리 켜짐' : '♪ 소리 꺼짐'}</button>
+        <button className="snd-toggle" onClick={() => { sfx.click(); go('credits'); }}>그림 출처</button>
+      </div>
       <div className="menu-foot">비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · 전적 {prog.wins}승 {prog.losses}패 · v{__APP_VERSION__}</div>
     </div>
   );

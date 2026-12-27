@@ -16,12 +16,13 @@ import { Battle } from './src/screens/Battle';
 import { CHAPTERS, DECKS, type Chapter, type Difficulty, type Setup } from './src/game/shared';
 import { loadData, markCleared, recordResult } from './src/game/storage';
 import { setMood } from './src/game/sound';
+import { TUTORIAL_ID, TUTORIAL_SETUP, TUTORIAL_TITLE, TUTORIAL_GOAL } from '@meb/core/tutorial/tutorial';
 
 // A game has one linear flow of full-screen scenes, so navigation is a small state machine rather than a router.
 type Screen =
   | { k: 'menu' } | { k: 'versus' } | { k: 'decks'; back: 'menu' | 'versus' } | { k: 'collection' } | { k: 'credits' }
   | { k: 'story' } | { k: 'intro'; ch: Chapter } | { k: 'outro'; ch: Chapter }
-  | { k: 'battle'; setup: Setup; diff: Difficulty; ch?: Chapter; key: number; autoplay?: boolean };
+  | { k: 'battle'; setup: Setup; diff: Difficulty; ch?: Chapter; tutorial?: boolean; key: number; autoplay?: boolean };
 
 export default function App() {
   const [nativeFonts] = useNativeFonts({
@@ -45,6 +46,7 @@ export default function App() {
     setScreen({ k: 'battle', diff: c.difficulty, key: Date.now(), autoplay,
       setup: { heroes: [c.me.hero, c.foe.hero], decks: [c.me.cards, c.foe.cards], first, heroHp: [c.hp, c.hp] } });
   };
+  const startTutorial = () => setScreen({ k: 'battle', diff: 'easy', tutorial: true, key: Date.now(), setup: TUTORIAL_SETUP });
   const startChapter = (ch: Chapter, autoplay = false) =>
     setScreen({ k: 'battle', diff: ch.ai, ch, key: Date.now(), autoplay, setup: { ...ch.setup, storyId: ch.id, first: 0 } });
 
@@ -62,6 +64,7 @@ export default function App() {
         const foe = DECKS.find((d) => d.id === q.get('foe')) ?? DECKS[2];
         startVersus({ me: { hero: me.heroes[0], cards: me.cards }, foe: { hero: foe.heroes[0], cards: foe.cards }, difficulty: 'normal', first: 0, hp: 30 }, auto === 'demo');
       } else if (auto === 'chapter') startChapter(ch, true);
+      else if (auto === 'tutorial') startTutorial();
       else if (auto === 'intro') setScreen({ k: 'intro', ch });
       else if (auto === 'decks') setScreen({ k: 'decks', back: 'menu' });
       else if (auto && ['menu', 'versus', 'collection', 'credits', 'story'].includes(auto)) setScreen({ k: auto } as Screen);
@@ -76,7 +79,7 @@ export default function App() {
   let body: React.ReactNode;
   if (!nativeFonts || !skiaFonts || !loaded) body = <View style={styles.loading}><Text style={styles.loadingText}>가운데땅 전투</Text></View>;
   else switch (screen.k) {
-    case 'menu': body = <Menu go={(t) => setScreen(t === 'decks' ? { k: 'decks', back: 'menu' } : { k: t } as Screen)} />; break;
+    case 'menu': body = <Menu go={(t) => (t === 'tutorial' ? startTutorial() : setScreen(t === 'decks' ? { k: 'decks', back: 'menu' } : { k: t } as Screen))} />; break;
     case 'versus': body = <VersusSetup onBack={() => setScreen({ k: 'menu' })} onStart={(c) => startVersus(c)} onDecks={() => setScreen({ k: 'decks', back: 'versus' })} />; break;
     case 'decks': { const back = screen.back; body = <DeckBuilder onBack={() => setScreen({ k: back })} />; break; }
     case 'collection': body = <Collection onBack={() => setScreen({ k: 'menu' })} />; break;
@@ -88,8 +91,17 @@ export default function App() {
       const s = screen;
       body = (
         <Battle key={s.key} setup={s.setup} difficulty={s.diff} autoplay={s.autoplay}
-          title={s.ch ? `제${s.ch.num}장 · ${s.ch.title}` : undefined} goal={s.ch?.goal}
+          title={s.ch ? `제${s.ch.num}장 · ${s.ch.title}` : s.tutorial ? TUTORIAL_TITLE : undefined}
+          goal={s.ch?.goal ?? (s.tutorial ? TUTORIAL_GOAL : undefined)}
+          tutorial={s.tutorial}
+          winText={s.tutorial ? '훈련을 마쳤습니다! 이제 스토리와 1인 대전에서 솜씨를 보여 주세요.' : undefined}
           onExit={(r) => {
+            if (s.tutorial) {
+              if (r === 'retry') { setScreen({ ...s, key: Date.now() }); return; }
+              if (r === 'win') markCleared(TUTORIAL_ID);
+              setScreen({ k: 'menu' });
+              return;
+            }
             if (r === 'retry') { if (!s.ch) recordResult(false); setScreen({ ...s, key: Date.now() }); return; }
             if (!s.ch && r !== 'quit') recordResult(r === 'win');
             if (!s.ch && r === 'quit') recordResult(false);

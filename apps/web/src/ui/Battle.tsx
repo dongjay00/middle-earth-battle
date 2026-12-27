@@ -7,6 +7,9 @@ import {
 import type { Setup } from '@meb/core/engine/engine';
 import { card, hero, hasKw, findUnit, CORRUPTION_MAX } from '@meb/core/engine/ops';
 import { chooseAction, type Difficulty } from '@meb/core/ai/ai';
+import {
+  TUTORIAL_STEPS, tutorialAllows, tutorialStepDone, tutorialCan, tutorialFoeAction, type Focus, type TutorialStep,
+} from '@meb/core/tutorial/tutorial';
 import { CardView, CardBack, KW_NAME, KW_DESC, RulesText } from './CardView';
 import { HopeGem, Emblem } from './Icons';
 import { cardArt, heroArt, cardArtKey, isMono, preload } from './art';
@@ -20,6 +23,10 @@ export interface BattleProps {
   difficulty: Difficulty;
   title?: string;
   goal?: string;
+  /** Guided first battle: the coach walks through TUTORIAL_STEPS and only lets their actions through. */
+  tutorial?: boolean;
+  /** Line under 승리 on the result card. */
+  winText?: string;
   onEnd: (result: 'win' | 'lose' | 'quit' | 'retry') => void;
 }
 
@@ -39,7 +46,7 @@ const center = (e: Element | null) => {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-export default function Battle({ setup, difficulty, title, goal, onEnd }: BattleProps) {
+export default function Battle({ setup, difficulty, title, goal, tutorial, winText, onEnd }: BattleProps) {
   const stage = useStage();
   const init = useMemo(() => createGame({ ...setup, seed: setup.seed ?? Math.floor(Math.random() * 1e9) }), []); // eslint-disable-line
   const real = useRef<GameState>(init.state);
@@ -67,6 +74,10 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   const boardRef = useRef<HTMLDivElement>(null);
   const handRef = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
+  // ── tutorial ──
+  const [stepIdx, setStepIdx] = useState(0);
+  const stepRef = useRef(0);
+  const nextStep = () => { stepRef.current = Math.min(stepRef.current + 1, TUTORIAL_STEPS.length - 1); setStepIdx(stepRef.current); };
 
   const me: PlayerId = 0;
   const foe: PlayerId = 1;
@@ -425,10 +436,14 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
     maybeAI();
   }, []); // eslint-disable-line
 
-  const dispatch = useCallback((a: Action) => {
+  /** Apply an action. Returns null when the tutorial does not allow it right now. */
+  const dispatch = useCallback((a: Action): boolean | null => {
+    const step = tutorial && real.current.active === me ? TUTORIAL_STEPS[stepRef.current] : undefined;
+    if (step && !tutorialAllows(step, a, real.current)) { flash(step.hint ?? '안내를 따라 해 보세요'); return null; }
     const r = applyAction(real.current, a);
     if (!r.ok) return false;
     real.current = r.state;
+    if (step && tutorialStepDone(step, r.state)) nextStep();
     queue.current.push(...r.events);
     pump();
     return true;
@@ -439,7 +454,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
     if (s.winner !== null || s.active !== foe) return;
     setTimeout(() => {
       if (!alive.current || playing.current) return;
-      const a = chooseAction(real.current, difficulty);
+      const a = tutorial ? tutorialFoeAction(real.current) : chooseAction(real.current, difficulty);
       if (!dispatch(a)) dispatch({ type: 'end' });
     }, 420);
   };
@@ -447,13 +462,18 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   // ── input ─────────────────────────────────────────────────
   const s = real.current;
   const myTurn = !busy && s.active === me && s.winner === null && !over;
+  const step: TutorialStep | undefined = tutorial ? TUTORIAL_STEPS[stepIdx] : undefined;
+  /** True when the tutorial step allows no action matching `pred`. */
+  const tutBlocks = (pred: (a: Action) => boolean) => !!step && !tutorialCan(step, s, pred);
+  const tutHint = () => flash(step?.wait.k === 'tap' ? '안내를 읽고 ‘다음’을 눌러 주세요' : step?.hint ?? '안내를 따라 해 보세요');
 
   const validFor = (m: Mode): Ref[] => {
     if (m.k !== 'target') return [];
-    if (m.src === 'unit') { const u = findUnit(s, m.uid!); return u ? attackTargets(s, u) : []; }
-    if (m.src === 'power') return validTargets(s, me, hero(s.players[me].hero.heroId).power.target);
+    const ok = (a: Action) => !step || tutorialAllows(step, a, s);
+    if (m.src === 'unit') { const u = findUnit(s, m.uid!); return u ? attackTargets(s, u).filter((t) => ok({ type: 'attack', attacker: u.uid, target: t })) : []; }
+    if (m.src === 'power') return validTargets(s, me, hero(s.players[me].hero.heroId).power.target).filter((t) => ok({ type: 'power', target: t }));
     const hc = s.players[me].hand.find((h) => h.uid === m.uid);
-    return hc ? validTargets(s, me, card(hc.cardId).target) : [];
+    return hc ? validTargets(s, me, card(hc.cardId).target).filter((t) => ok({ type: 'play', uid: hc.uid, target: t, pos: m.pos })) : [];
   };
   const targets = useMemo(() => validFor(mode).map(refKey), [mode, view]); // eslint-disable-line
 
@@ -481,7 +501,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
 
   const tryPlay = (uid: number, target?: Ref, pos?: number) => {
     const ok = dispatch({ type: 'play', uid, target, pos });
-    if (!ok) flash('그 대상에게는 사용할 수 없습니다');
+    if (ok === false) flash('그 대상에게는 사용할 수 없습니다');
     cancel();
   };
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 1400); };
@@ -523,6 +543,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
       setPtr({ x: e.clientX, y: e.clientY });
       return;
     }
+    if (tutBlocks((a) => a.type === 'play' && a.uid === uid)) { tutHint(); shakeCard(uid); return; }
     sfx.click();
     setMode({ k: 'drag', uid, sx: e.clientX, sy: e.clientY, moved: false });
     setPtr({ x: e.clientX, y: e.clientY });
@@ -543,6 +564,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
       else if (u.atk <= 0) flash('공격력이 없습니다');
       return;
     }
+    if (tutBlocks((a) => a.type === 'attack' && a.attacker === u.uid)) { tutHint(); return; }
     sfx.click();
     beginTargeting('unit', center(el(`u${u.uid}`)), e, u.uid);
     setPtr({ x: e.clientX, y: e.clientY });
@@ -551,6 +573,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   const onPowerClick = (e: React.PointerEvent) => {
     if (!myTurn) return;
     if (!canUsePower(s, me)) { flash(s.players[me].hero.powerUsed ? '이번 턴에 이미 사용했습니다' : '희망이 부족합니다'); return; }
+    if (tutBlocks((a) => a.type === 'power')) { tutHint(); return; }
     const pw = hero(s.players[me].hero.heroId).power;
     sfx.click();
     if (pw.target) beginTargeting('power', center(el(`pw${me}`)), e);
@@ -639,7 +662,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
           const hc = s.players[me].hand.find((h) => h.uid === mode.uid);
           if (hc && validFor(mode).length === 0) return tryPlay(mode.uid!, undefined, mode.pos);
         }
-        if (r) flash('올바른 대상이 아닙니다');
+        if (r) flash(step && step.wait.k === 'act' ? step.hint ?? '안내를 따라 해 보세요' : '올바른 대상이 아닙니다');
         return cancel();
       }
       if (mode.src === 'unit') { dispatch({ type: 'attack', attacker: mode.uid!, target: r! }); cancel(); return; }
@@ -651,6 +674,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   const endTurnRef = useRef<() => void>(() => {});
   const endTurn = () => {
     if (!myTurn) return;
+    if (tutBlocks((a) => a.type === 'end')) { tutHint(); return; }
     sfx.click();
     cancel();
     dispatch({ type: 'end' });
@@ -668,6 +692,34 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
   const draggedCard = draggingUid !== null ? myState.hand.find((h) => h.uid === draggingUid) : undefined;
   // 대열: while placing a formation unit, light up the two units it would stand between
   const formation = !!draggedCard && !!card(draggedCard.cardId).positional;
+  // ── tutorial coach ──
+  // the coach moves on to the next step only once the action's animation has played out
+  const [shownIdx, setShownIdx] = useState(0);
+  useEffect(() => { if (!busy) setShownIdx(stepIdx); }, [busy, stepIdx]);
+  const shown = tutorial ? TUTORIAL_STEPS[shownIdx] : undefined;
+  const coachOn = !!shown && !over && !deal && V.turn > 0 && s.winner === null && s.active === me && V.active === me;
+  const [spot, setSpot] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useEffect(() => {
+    // a step whose action became impossible (e.g. the unit it names died) is skipped
+    if (step?.wait.k === 'act' && myTurn && !tutorialCan(step, s, () => true)) nextStep();
+  }, [stepIdx, myTurn, view]); // eslint-disable-line
+  useEffect(() => {
+    if (!coachOn || !shown?.focus) { setSpot(null); return; }
+    const measure = () => {
+      const els = focusEls(shown.focus!, real.current);
+      if (!els.length) { setSpot(null); return; }
+      let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+      for (const e of els) { const rc = e.getBoundingClientRect(); l = Math.min(l, rc.left); t = Math.min(t, rc.top); r = Math.max(r, rc.right); b = Math.max(b, rc.bottom); }
+      const a = stage.toStage(l, t), z = stage.toStage(r, b);
+      const n = { x: Math.round(a.x), y: Math.round(a.y), w: Math.round(z.x - a.x), h: Math.round(z.y - a.y) };
+      setSpot((p) => (p && p.x === n.x && p.y === n.y && p.w === n.w && p.h === n.h ? p : n));
+    };
+    measure();
+    const iv = setInterval(measure, 180);
+    return () => clearInterval(iv);
+  }, [coachOn, shownIdx, stage.scale]); // eslint-disable-line
+  const coachHigh = !!spot && spot.y + spot.h / 2 > 450 && shown?.focus?.k !== 'end';
+
   const survive = rules?.surviveTurns ? Math.max(0, rules.surviveTurns - V.turnsTaken[0] + (V.active === 0 ? 1 : 0)) : null;
 
   return (
@@ -819,6 +871,24 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
             {banner.sub && <div className="banner-sub">{banner.sub}</div>}
           </div>
         )}
+        {coachOn && shown && (
+          <>
+            {spot
+              ? <div className={`coach-spot ${shown.wait.k === 'tap' ? 'dim' : ''}`} style={{ left: spot.x - 12, top: spot.y - 12, width: spot.w + 24, height: spot.h + 24 }} />
+              : shown.wait.k === 'tap' && <div className="coach-dim" />}
+            <div key={shown.id} className={`coach ${coachHigh ? 'high' : 'low'}`} onPointerUp={(e) => e.stopPropagation()}>
+              <div className="coach-head">
+                <span className="coach-count">튜토리얼 {shownIdx + 1}/{TUTORIAL_STEPS.length}</span>
+                <button className="coach-skip" onClick={() => { sfx.click(); setAskQuit(true); }}>그만두기</button>
+              </div>
+              <div className="coach-title">{shown.title}</div>
+              <CoachText text={shown.text} />
+              {shown.wait.k === 'tap'
+                ? <button className="btn-primary coach-next" onClick={() => { sfx.page(); nextStep(); }}>다음 ▸</button>
+                : <div className="coach-do">{shown.wait.k === 'free' ? '▸ 자유롭게 싸워 보세요' : '▸ 직접 해 보세요'}</div>}
+            </div>
+          </>
+        )}
         {toast && <div className="toast">{toast}</div>}
 
         {askQuit && (
@@ -838,7 +908,7 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
               <div className="go-emblem"><Emblem faction={hero(V.players[over === 'lose' ? foe : me].hero.heroId).faction} size={110} /></div>
               <div className="go-title">{over === 'win' ? '승리' : over === 'lose' ? '패배' : '무승부'}</div>
               <div className="go-sub">
-                {over === 'win' ? (rules?.surviveWinText && V.players[foe].hero.hp > 0 ? rules.surviveWinText : '어둠이 물러갔습니다.') : over === 'lose' ? '그림자가 땅을 덮었습니다…' : '양쪽 모두 쓰러졌습니다.'}
+                {over === 'win' ? winText ?? (rules?.surviveWinText && V.players[foe].hero.hp > 0 ? rules.surviveWinText : '어둠이 물러갔습니다.') : over === 'lose' ? '그림자가 땅을 덮었습니다…' : '양쪽 모두 쓰러졌습니다.'}
               </div>
               <div className="go-btns">
                 {over !== 'win' && <button className="btn-ghost" onClick={() => onEnd('retry')}>다시 도전</button>}
@@ -848,6 +918,33 @@ export default function Battle({ setup, difficulty, title, goal, onEnd }: Battle
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Elements the tutorial coach points at, measured by the spotlight. */
+function focusEls(f: Focus, s: GameState): Element[] {
+  const q = (sel: string) => [...document.querySelectorAll(sel)];
+  switch (f.k) {
+    case 'hero': return q(`[data-ref="h${f.p}"] .hero-medal`).length ? q(`[data-ref="h${f.p}"] .hero-medal`) : q(`[data-ref="h${f.p}"]`);
+    case 'hope': return q(`[data-ref="hope${f.p}"]`);
+    case 'power': return q(`[data-ref="pw${f.p}"]`);
+    case 'deck': return q(`[data-ref="deck${f.p}"]`);
+    case 'row': { const us = q(`[data-row="${f.p}"] .unit`); return us.length ? us : q(`[data-ref="row${f.p}"]`); }
+    case 'unit': { const u = s.players[f.p].board.find((x) => x.cardId === f.cardId); return u ? q(`[data-ref="u${u.uid}"]`) : []; }
+    case 'handCard': { const h = s.players[0].hand.find((x) => x.cardId === f.cardId); return h ? q(`[data-ref="c${h.uid}"] .card`) : []; }
+    case 'hand': return q('.my-hand .hand-slot .card');
+    case 'end': return q('.end-turn');
+  }
+}
+
+/** Coach paragraphs; «word» is emphasised. */
+function CoachText({ text }: { text: string }) {
+  return (
+    <div className="coach-text">
+      {text.split('\n').map((line, i) => (
+        <p key={i}>{line.split(/«|»/).map((part, j) => (j % 2 ? <b key={j}>{part}</b> : part))}</p>
+      ))}
     </div>
   );
 }
@@ -910,7 +1007,7 @@ function HeroView({ p, st, targetable, aimed, onHover }: { p: PlayerId; st: Game
         <div className="medal-vignette" />
         <svg className="hero-cracks" viewBox="0 0 132 132"><path d="M66 0L60 34L74 52L58 80L70 104L62 132M60 34L30 26M74 52L110 44M58 80L22 92M70 104L104 116" /></svg>
       </div>
-      <HeroFrame faction={h.faction} name={h.name} hp={pl.hero.hp} maxHp={pl.hero.maxHp} armor={pl.hero.armor} side={p === 0 ? 'me' : 'foe'} />
+      <HeroFrame faction={h.faction} name={h.name} hp={Math.max(0, pl.hero.hp)} maxHp={pl.hero.maxHp} armor={pl.hero.armor} side={p === 0 ? 'me' : 'foe'} />
       {pl.corruption > 0 && <div className="corr-num" title="타락">타락 {pl.corruption}/{CORRUPTION_MAX}</div>}
     </div>
   );
@@ -961,7 +1058,7 @@ function LocationSlot({ p, st, onHover }: { p: PlayerId; st: GameState; onHover:
 function HopeBar({ p, st }: { p: PlayerId; st: GameState }) {
   const pl = st.players[p];
   return (
-    <div className={`hope-bar ${p === 0 ? 'me' : 'foe'}`}>
+    <div className={`hope-bar ${p === 0 ? 'me' : 'foe'}`} data-ref={`hope${p}`}>
       <div className="hope-medal"><span>{pl.hope}</span><small>/{pl.maxHope}</small></div>
       <div className="hope-tray">
         {Array.from({ length: 10 }).map((_, i) => (
@@ -1045,7 +1142,7 @@ function Preview({ pv, st }: { pv: { cardId?: string; unit?: Unit; heroP?: Playe
       <div className={`preview hero-preview side-${pv.heroP}`}>
         <div className="hp-title">{h.name}<small>{h.title}</small></div>
         <div className="hp-power"><b>{h.power.name}</b> <span className="cost-pill">{h.power.cost}</span><div><RulesText text={h.power.text} /></div></div>
-        <div className="hp-stats">체력 {pl.hero.hp}/{pl.hero.maxHp}{pl.hero.armor ? ` · 방어도 ${pl.hero.armor}` : ''}</div>
+        <div className="hp-stats">체력 {Math.max(0, pl.hero.hp)}/{pl.hero.maxHp}{pl.hero.armor ? ` · 방어도 ${pl.hero.armor}` : ''}</div>
         <div className="hp-stats">손패 {pl.hand.length} · 덱 {pl.deck.length} · 타락 {pl.corruption}/{CORRUPTION_MAX}</div>
         <div className="hp-hint">타락이 {CORRUPTION_MAX}에 도달하면 영웅이 8의 피해를 받고 0으로 돌아갑니다.</div>
       </div>

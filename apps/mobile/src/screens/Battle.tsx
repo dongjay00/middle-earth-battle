@@ -8,7 +8,7 @@ import {
   BlurMask, Canvas, Circle, Group, Image, LinearGradient, Path, Rect, RoundedRect, Shadow, Skia, vec,
 } from '@shopify/react-native-skia';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
+import { Easing, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { sfx, setMood } from '../game/sound';
@@ -25,6 +25,9 @@ import { Baked } from '../gfx/bake';
 import { EffectLayer, type Fx } from '../gfx/Effects';
 import { Num, Txt } from '../gfx/text';
 import { artMod, preload, texMod, uiMod, useSkImage } from '../gfx/images';
+import {
+  TUTORIAL_STEPS, tutorialAllows, tutorialStepDone, tutorialCan, tutorialFoeAction, type Focus, type TutorialStep,
+} from '@meb/core/tutorial/tutorial';
 
 const ME: PlayerId = 0, FOE: PlayerId = 1;
 type DistOmit<T, K extends keyof any> = T extends unknown ? Omit<T, K> : never;
@@ -36,8 +39,13 @@ type Mode =
   | { k: 'aim'; uid: number }
   | { k: 'target'; src: 'card' | 'power'; uid?: number; pos?: number };
 
-export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
-  setup: Setup; difficulty: Difficulty; title?: string; goal?: string; autoplay?: boolean; onExit: (r: 'win' | 'lose' | 'quit' | 'retry') => void;
+export function Battle({ setup, difficulty, title, goal, onExit, autoplay, tutorial, winText }: {
+  setup: Setup; difficulty: Difficulty; title?: string; goal?: string; autoplay?: boolean;
+  /** Guided first battle: the coach walks through TUTORIAL_STEPS and only lets their actions through. */
+  tutorial?: boolean;
+  /** Line under 승리 on the result card. */
+  winText?: string;
+  onExit: (r: 'win' | 'lose' | 'quit' | 'retry') => void;
 }) {
   const { width, height } = useWindowDimensions();
   const scale = height / H;
@@ -216,10 +224,20 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
   }, [present, ready]);
   useEffect(() => { if (ready) pump(); }, [ready]);
 
-  const dispatch = useCallback((a: Action) => {
+  // ── tutorial ──
+  const [stepIdx, setStepIdx] = useState(0);
+  const stepRef = useRef(0);
+  const nextStep = () => { stepRef.current = Math.min(stepRef.current + 1, TUTORIAL_STEPS.length - 1); setStepIdx(stepRef.current); };
+  const flashRef = useRef<(m: string) => void>(() => {});
+
+  /** Apply an action. Returns null when the tutorial does not allow it right now. */
+  const dispatch = useCallback((a: Action): boolean | null => {
+    const step = tutorial && real.current.active === ME ? TUTORIAL_STEPS[stepRef.current] : undefined;
+    if (step && !tutorialAllows(step, a, real.current)) { flashRef.current(step.hint ?? '안내를 따라 해 보세요'); return null; }
     const r = applyAction(real.current, a);
     if (!r.ok) return false;
     real.current = r.state;
+    if (step && tutorialStepDone(step, r.state)) nextStep();
     queue.current.push(...r.events);
     pump();
     return true;
@@ -230,7 +248,11 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
     if (busy || !ready || result) return;
     const s = real.current;
     if (s.winner !== null || (s.active !== FOE && !autoplay)) return;
-    const t = setTimeout(() => { if (alive.current) dispatch(chooseAction(real.current, difficulty)); }, 520);
+    const t = setTimeout(() => {
+      if (!alive.current) return;
+      const s = real.current;
+      dispatch(tutorial && s.active === FOE ? tutorialFoeAction(s) : chooseAction(s, difficulty));
+    }, 520);
     return () => clearTimeout(t);
   }, [busy, ready, result, view]);
 
@@ -250,6 +272,14 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
   const myTurn = !busy && view.active === ME && view.winner === null && !result;
 
   const flash = (msg: string) => { setToast(msg); setTimeout(() => alive.current && setToast(null), 1300); };
+  flashRef.current = flash;
+  const step: TutorialStep | undefined = tutorial ? TUTORIAL_STEPS[stepIdx] : undefined;
+  /** True when the tutorial step allows no action matching `pred`. */
+  const tutBlocks = (pred: (a: Action) => boolean) => !!step && !tutorialCan(step, real.current, pred);
+  const tutHint = () => {
+    flash(step?.wait.k === 'tap' ? '안내를 읽고 ‘다음’을 눌러 주세요' : step?.hint ?? '안내를 따라 해 보세요');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+  };
 
   const hitHand = (x: number, y: number) => {
     const hand = view.players[ME].hand;
@@ -274,17 +304,18 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
   const inRect = (x: number, y: number, r: { x: number; y: number; w: number; h: number }) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
   const targetsNow = useMemo((): Ref[] => {
+    const ok = (a: Action) => !step || tutorialAllows(step, a, view);
     if (mode.k === 'aim') {
       const u = view.players[ME].board.find((b) => b.uid === mode.uid);
-      return u ? attackTargets(view, u) : [];
+      return u ? attackTargets(view, u).filter((t) => ok({ type: 'attack', attacker: u.uid, target: t })) : [];
     }
     if (mode.k === 'target') {
-      if (mode.src === 'power') return validTargets(view, ME, hero(view.players[ME].hero.heroId).power.target);
+      if (mode.src === 'power') return validTargets(view, ME, hero(view.players[ME].hero.heroId).power.target).filter((t) => ok({ type: 'power', target: t }));
       const hc = view.players[ME].hand.find((h) => h.uid === mode.uid);
-      return hc ? validTargets(view, ME, card(hc.cardId).target) : [];
+      return hc ? validTargets(view, ME, card(hc.cardId).target).filter((t) => ok({ type: 'play', uid: hc.uid, target: t, pos: mode.pos })) : [];
     }
     return [];
-  }, [mode, view]);
+  }, [mode, view, stepIdx]);
   const isTarget = (r: Ref) => targetsNow.some((t) => sameRef(t, r));
 
   const down = (x: number, y: number) => {
@@ -308,7 +339,10 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
     if (r && r.kind === 'hero') { setHeroInfo(r.player); return; }
     if (r && r.kind === 'unit') {
       const u = view.players[ME].board.find((b) => b.uid === r.uid);
-      if (u && myTurn && canAttack(view, u)) { setMode({ k: 'aim', uid: u.uid }); return; }
+      if (u && myTurn && canAttack(view, u)) {
+        if (tutBlocks((a) => a.type === 'attack' && a.attacker === u.uid)) { tutHint(); return; }
+        setMode({ k: 'aim', uid: u.uid }); return;
+      }
       const any = [...view.players[0].board, ...view.players[1].board].find((b) => b.uid === r.uid);
       if (any) setPreview({ cardId: any.cardId, x });
       return;
@@ -318,11 +352,15 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
       const h = hero(view.players[ME].hero.heroId);
       if (!myTurn) { setHeroInfo(ME); return; }
       if (!canUsePower(view, ME)) { flash(view.players[ME].hero.powerUsed ? '이번 턴에 이미 사용했습니다' : '희망이 부족합니다'); return; }
+      if (tutBlocks((a) => a.type === 'power')) { tutHint(); return; }
       if (h.power.target && validTargets(view, ME, h.power.target).length) setMode({ k: 'target', src: 'power' });
       else dispatch({ type: 'power' });
       return;
     }
-    if (inRect(x, y, L.endBtn) && myTurn) { dispatch({ type: 'end' }); Haptics.selectionAsync().catch(() => {}); return; }
+    if (inRect(x, y, L.endBtn) && myTurn) {
+      if (tutBlocks((a) => a.type === 'end')) { tutHint(); return; }
+      dispatch({ type: 'end' }); Haptics.selectionAsync().catch(() => {}); return;
+    }
     const fpw = L.powerPos[FOE];
     if (Math.hypot(x - fpw.x, y - fpw.y) < 26) setHeroInfo(FOE);
   };
@@ -372,6 +410,7 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
         return;
       }
+      if (tutBlocks((a) => a.type === 'play' && a.uid === hc.uid)) { setMode({ k: 'idle' }); setInsertAt(null); sfx('block', 0.5); tutHint(); return; }
       if (needsTarget(view, ME, hc.cardId)) { setMode({ k: 'target', src: 'card', uid: hc.uid, pos }); return; }
       setMode({ k: 'idle' }); setInsertAt(null);
       dispatch({ type: 'play', uid: hc.uid, pos });
@@ -444,6 +483,23 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
     });
   };
 
+  // ── tutorial coach ──
+  // the coach moves on to the next step only once the action's animation has played out
+  const [shownIdx, setShownIdx] = useState(0);
+  const [coachHidden, setCoachHidden] = useState(false);
+  useEffect(() => { if (!busy) setShownIdx(stepIdx); }, [busy, stepIdx]);
+  useEffect(() => {
+    // a step whose action became impossible (e.g. the unit it names died) is skipped
+    if (step?.wait.k === 'act' && myTurn && !tutorialCan(step, real.current, () => true)) nextStep();
+  }, [stepIdx, myTurn, view]);
+  const shown = tutorial ? TUTORIAL_STEPS[shownIdx] : undefined;
+  const coachOn = !!shown && !coachHidden && !result && !askQuit && view.turn > 0 && real.current.winner === null && real.current.active === ME && view.active === ME;
+  const spot = coachOn && shown?.focus ? focusRect(shown.focus, view, L, hand) : null;
+  const coachTop = !spot || spot.y + spot.h / 2 > 200 || shown?.focus?.k === 'end';
+  const pulse = useSharedValue(0);
+  useEffect(() => { pulse.value = withRepeat(withTiming(1, { duration: 750, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
+  const spotOpacity = useDerivedValue(() => 0.55 + pulse.value * 0.45);
+
   if (!ready) {
     return <View style={[styles.fill, styles.loading]}><Text style={styles.loadingText}>전장을 준비하는 중…</Text></View>;
   }
@@ -503,7 +559,7 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
               return (
                 <Group key={`hero${p}`}>
                   <Mover id={`h${p}`} x={L.heroPos[p].x} y={L.heroPos[p].y} s={S.hero}>
-                    <HeroSprite heroId={pl.hero.heroId} side={p === ME ? 'me' : 'foe'} hp={pl.hero.hp} maxHp={pl.hero.maxHp} armor={pl.hero.armor} corruption={pl.corruption}
+                    <HeroSprite heroId={pl.hero.heroId} side={p === ME ? 'me' : 'foe'} hp={Math.max(0, pl.hero.hp)} maxHp={pl.hero.maxHp} armor={pl.hero.armor} corruption={pl.corruption}
                       targetable={isTarget(ref)} aimed={hoverRef === `h${p}`} />
                   </Mover>
                   <Mover id={`pw${p}`} x={L.powerPos[p].x} y={L.powerPos[p].y} s={S.power}>
@@ -595,21 +651,46 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
             )}
 
             {banner && <Banner L={L} text={banner.text} sub={banner.sub} />}
-            {myTurn && view.turnsTaken[ME] <= 2 && mode.k === 'idle' && !preview && !toast && (
+            {!tutorial && myTurn && view.turnsTaken[ME] <= 2 && mode.k === 'idle' && !preview && !toast && (
               <Txt x={L.matL} y={H - 66} size={10} width={Math.max(160, L.boardCx - 70 - L.matL)} lineHeight={1.3} weight={700} color="#f3e6c4" align="left" stroke={{ color: '#000', width: 3 }}
                 text={view.turnsTaken[ME] <= 1 ? '손패를 누른 채 위로 끌어 전장에 놓으세요.\n옆으로 밀면 카드를 훑어봅니다.' : '내 하수인에서 적에게 끌어 공격하세요.\n무엇이든 누르면 자세히 봅니다.'} />
             )}
             {toast && <Txt x={L.boardCx - 140} y={L.matB - 24} centerY text={toast} size={15} width={280} weight={800} color="#ffe2d0" stroke={{ color: '#3a0a04', width: 4 }} />}
             {title && <Objective L={L} title={title} goal={goal} survive={rules?.surviveTurns ? Math.max(0, rules.surviveTurns - view.turnsTaken[0] + (view.active === ME ? 1 : 0)) : null} />}
+
+            {/* tutorial spotlight: a pulsing gilt ring; while the coach is only talking, the rest of the table dims */}
+            {coachOn && shown && (spot ? (
+              <Group>
+                {shown.wait.k === 'tap' && (
+                  <Group opacity={0.66}>
+                    <Rect x={0} y={0} width={L.W} height={Math.max(0, spot.y)} color="#000" />
+                    <Rect x={0} y={spot.y + spot.h} width={L.W} height={Math.max(0, H - spot.y - spot.h)} color="#000" />
+                    <Rect x={0} y={spot.y} width={Math.max(0, spot.x)} height={spot.h} color="#000" />
+                    <Rect x={spot.x + spot.w} y={spot.y} width={Math.max(0, L.W - spot.x - spot.w)} height={spot.h} color="#000" />
+                  </Group>
+                )}
+                <Group opacity={spotOpacity}>
+                  <RoundedRect x={spot.x - 2} y={spot.y - 2} width={spot.w + 4} height={spot.h + 4} r={14} color="#ffb84a" style="stroke" strokeWidth={6} opacity={0.35} />
+                  <RoundedRect x={spot.x} y={spot.y} width={spot.w} height={spot.h} r={12} color="#ffd76a" style="stroke" strokeWidth={2} />
+                </Group>
+              </Group>
+            ) : shown.wait.k === 'tap' && <Rect x={0} y={0} width={L.W} height={H} color="#000" opacity={0.66} />)}
           </Group>
         </Canvas>
       </GestureDetector>
+
+      {coachOn && shown && (
+        <Coach step={shown} n={shownIdx + 1} total={TUTORIAL_STEPS.length}
+          style={{ left: (L.boardCx + 100) * scale, right: Math.max(insets.right, 8), ...(coachTop ? { top: 6 * scale } : { bottom: 6 * scale }) }}
+          onNext={() => { sfx('page'); if (shown.wait.k === 'free') setCoachHidden(true); else nextStep(); }}
+          onSkip={() => { sfx('click'); setAskQuit(true); }} />
+      )}
 
       {heroInfo !== null && <HeroInfo st={view} p={heroInfo} onClose={() => setHeroInfo(null)} />}
       {askQuit && !result && (
         <View style={styles.result}>
           <Text style={styles.askTitle}>전투를 그만두시겠습니까?</Text>
-          <Text style={styles.resultSub}>{setup.storyId ? '이 장은 다시 도전할 수 있습니다.' : '패배로 기록됩니다.'}</Text>
+          <Text style={styles.resultSub}>{tutorial ? '튜토리얼은 메뉴에서 언제든 다시 할 수 있습니다.' : setup.storyId ? '이 장은 다시 도전할 수 있습니다.' : '패배로 기록됩니다.'}</Text>
           <View style={styles.resultRow}>
             <Pressable style={styles.btn} onPress={() => setAskQuit(false)}><Text style={styles.btnText}>계속 싸우기</Text></Pressable>
             <Pressable style={styles.btn} onPress={() => onExit('quit')}><Text style={styles.btnText}>나가기</Text></Pressable>
@@ -619,13 +700,64 @@ export function Battle({ setup, difficulty, title, goal, onExit, autoplay }: {
       {result && (
         <View style={styles.result}>
           <Text style={[styles.resultTitle, { color: result === 'win' ? '#f3d98b' : '#e0a090' }]}>{result === 'win' ? '승리' : result === 'lose' ? '패배' : '무승부'}</Text>
-          <Text style={styles.resultSub}>{result === 'win' && rules?.surviveWinText && view.players[FOE].hero.hp > 0 ? rules.surviveWinText : result === 'win' ? '가운데땅에 다시 빛이 비칩니다.' : result === 'lose' ? '어둠이 짙어졌습니다. 다시 일어서십시오.' : '두 군세가 함께 쓰러졌습니다.'}</Text>
+          <Text style={styles.resultSub}>{result === 'win' && winText ? winText : result === 'win' && rules?.surviveWinText && view.players[FOE].hero.hp > 0 ? rules.surviveWinText : result === 'win' ? '가운데땅에 다시 빛이 비칩니다.' : result === 'lose' ? '어둠이 짙어졌습니다. 다시 일어서십시오.' : '두 군세가 함께 쓰러졌습니다.'}</Text>
           <View style={styles.resultRow}>
             <Pressable style={styles.btn} onPress={() => onExit('retry')}><Text style={styles.btnText}>다시 하기</Text></Pressable>
             <Pressable style={styles.btn} onPress={() => onExit(result === 'win' ? 'win' : 'lose')}><Text style={styles.btnText}>메뉴로</Text></Pressable>
           </View>
         </View>
       )}
+    </View>
+  );
+}
+
+/** Where the tutorial coach points, in design units. */
+function focusRect(f: Focus, st: GameState, L: Layout, hand: { uid: number; cardId: string }[]): { x: number; y: number; w: number; h: number } | null {
+  const box = (cx: number, cy: number, hw: number, hh: number) => ({ x: cx - hw, y: cy - hh, w: hw * 2, h: hh * 2 });
+  const unitBox = (p: PlayerId, i: number, n: number) => { const q = unitXY(L, p, i, n); return box(q.x, q.y, 37, 46); };
+  const union = (bs: { x: number; y: number; w: number; h: number }[]) => {
+    if (!bs.length) return null;
+    const l = Math.min(...bs.map((b) => b.x)), t = Math.min(...bs.map((b) => b.y));
+    const r = Math.max(...bs.map((b) => b.x + b.w)), b = Math.max(...bs.map((q) => q.y + q.h));
+    return { x: l, y: t, w: r - l, h: b - t };
+  };
+  const handBox = (i: number) => { const q = handXY(L, i, hand.length); return { x: q.x - 46, y: q.y - 64, w: 92, h: H - (q.y - 64) + 4 }; };
+  switch (f.k) {
+    case 'hero': return box(L.heroPos[f.p].x, L.heroPos[f.p].y, 48, 48);
+    case 'power': return box(L.powerPos[f.p].x, L.powerPos[f.p].y, 26, 28);
+    case 'deck': return box(L.deckPos[f.p].x, L.deckPos[f.p].y + 20, 40, 44);
+    case 'hope': { const o = L.hopePos[f.p], m = f.p === ME; return { x: o.x - 9, y: o.y - (m ? 23 : 20), w: (m ? 19 : 16) * 10 + 56, h: m ? 46 : 40 }; }
+    case 'end': return { x: L.endBtn.x - 5, y: L.endBtn.y - 5, w: L.endBtn.w + 10, h: L.endBtn.h + 10 };
+    case 'row': { const b = st.players[f.p].board; return union(b.map((_, i) => unitBox(f.p, i, b.length))); }
+    case 'unit': { const b = st.players[f.p].board; const i = b.findIndex((u) => u.cardId === f.cardId); return i < 0 ? null : unitBox(f.p, i, b.length); }
+    case 'handCard': { const i = hand.findIndex((h) => h.cardId === f.cardId); return i < 0 ? null : handBox(i); }
+    case 'hand': return union(hand.map((_, i) => handBox(i)));
+  }
+}
+
+/** The tutorial coach: a parchment note with the lesson, and 다음 when the step is only to read. */
+function Coach({ step, n, total, style, onNext, onSkip }: {
+  step: TutorialStep; n: number; total: number; style: object; onNext: () => void; onSkip: () => void;
+}) {
+  return (
+    <View style={[styles.coach, style]}>
+      <View style={styles.coachHead}>
+        <Text style={styles.coachCount}>튜토리얼 {n}/{total}</Text>
+        <Pressable onPress={onSkip} hitSlop={8}><Text style={styles.coachSkip}>그만두기</Text></Pressable>
+      </View>
+      <Text style={styles.coachTitle}>{step.title}</Text>
+      {step.text.split('\n').map((line, i) => (
+        <Text key={i} style={styles.coachText}>
+          {line.split(/«|»/).map((part, j) => (j % 2 ? <Text key={j} style={styles.coachEm}>{part}</Text> : part))}
+        </Text>
+      ))}
+      {step.wait.k === 'act'
+        ? <Text style={styles.coachDo}>▸ 직접 해 보세요</Text>
+        : (
+          <Pressable onPress={onNext} hitSlop={6} style={({ pressed }) => [styles.coachBtn, pressed && { opacity: 0.7 }]}>
+            <Text style={styles.coachBtnText}>{step.wait.k === 'free' ? '알겠어요' : '다음 ▸'}</Text>
+          </Pressable>
+        )}
     </View>
   );
 }
@@ -819,6 +951,18 @@ const styles = StyleSheet.create({
   resultRow: { flexDirection: 'row', gap: 16, marginTop: 26 },
   btn: { paddingHorizontal: 26, paddingVertical: 12, borderWidth: 1, borderColor: '#c9a24a', backgroundColor: '#2a1a0a', borderRadius: 4 },
   btnText: { fontFamily: 'Myeongjo-Bold', fontSize: 16, color: '#f3d98b', letterSpacing: 2 },
+  coach: { position: 'absolute', paddingHorizontal: 11, paddingTop: 6, paddingBottom: 7, backgroundColor: '#ecdcb6', borderRadius: 4,
+    borderWidth: 1.5, borderColor: '#6b4612', boxShadow: '0 0 0 2px #2a1606, 0 0 0 3.5px #c9a24a, 0 10px 24px #000000cc' },
+  coachHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  coachCount: { fontFamily: 'Myeongjo-Bold', fontSize: 9.5, letterSpacing: 1.5, color: '#7a5420' },
+  coachSkip: { fontFamily: 'Myeongjo', fontSize: 10, color: '#7a5420', textDecorationLine: 'underline' },
+  coachTitle: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 13.5, color: '#3b2208', marginTop: 1, marginBottom: 2 },
+  coachText: { fontFamily: 'Myeongjo', fontSize: 10.5, lineHeight: 14.5, color: '#2a1c0c', marginBottom: 1 },
+  coachEm: { fontFamily: 'Myeongjo-ExtraBold', color: '#8e1b17' },
+  coachDo: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 10.5, color: '#2e6b2e', marginTop: 2 },
+  coachBtn: { alignSelf: 'flex-end', marginTop: 2, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 3, backgroundColor: '#8a5a20',
+    borderWidth: 1, borderColor: '#2a1606', boxShadow: 'inset 0 1px 0 #ffffff40, 0 2px 4px #00000080' },
+  coachBtnText: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 12, color: '#fff3c4', letterSpacing: 1 },
   askTitle: { fontFamily: 'Myeongjo-ExtraBold', fontSize: 26, color: '#f3d98b', letterSpacing: 4 },
   infoWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0006' },
   info: { width: 330, backgroundColor: '#efe0bd', borderWidth: 3, borderColor: '#6b4612', borderRadius: 4, padding: 16 },

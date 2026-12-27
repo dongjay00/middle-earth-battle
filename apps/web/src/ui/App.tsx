@@ -10,6 +10,7 @@ import type { Setup } from '@meb/core/engine/engine';
 import { loadCredits } from './art';
 import { markCleared, recordResult } from './progress';
 import { sfx, setMood } from './sound';
+import { TUTORIAL_ID, TUTORIAL_SETUP, TUTORIAL_TITLE, TUTORIAL_GOAL } from '@meb/core/tutorial/tutorial';
 
 type Screen =
   | { k: 'menu' }
@@ -20,7 +21,7 @@ type Screen =
   | { k: 'credits' }
   | { k: 'intro'; ch: Chapter }
   | { k: 'outro'; ch: Chapter }
-  | { k: 'battle'; setup: Setup; diff: Difficulty; ch?: Chapter; key: number };
+  | { k: 'battle'; setup: Setup; diff: Difficulty; ch?: Chapter; tutorial?: boolean; key: number };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ k: 'menu' });
@@ -50,6 +51,7 @@ export default function App() {
   switch (screen.k) {
     case 'menu':
       body = <MainMenu go={(k) => {
+        if (k === 'tutorial') { setScreen({ k: 'battle', diff: 'easy', tutorial: true, key: Date.now(), setup: TUTORIAL_SETUP }); return; }
         if (k === 'online') { setNotice('온라인 대전은 다음 업데이트에서 열립니다. 지금은 스토리와 1인 대전을 즐겨 주세요!'); return; }
         setScreen({ k } as Screen);
       }} />;
@@ -72,9 +74,17 @@ export default function App() {
           key={screen.key}
           setup={screen.setup}
           difficulty={screen.diff}
-          title={ch ? `제${ch.num}장 · ${ch.title}` : undefined}
-          goal={ch?.goal}
+          title={ch ? `제${ch.num}장 · ${ch.title}` : screen.tutorial ? TUTORIAL_TITLE : undefined}
+          goal={ch?.goal ?? (screen.tutorial ? TUTORIAL_GOAL : undefined)}
+          tutorial={screen.tutorial}
+          winText={screen.tutorial ? '훈련을 마쳤습니다! 이제 스토리와 1인 대전에서 솜씨를 보여 주세요.' : undefined}
           onEnd={(r) => {
+            if (screen.tutorial) {
+              if (r === 'retry') { setScreen({ ...screen, key: Date.now() }); return; }
+              if (r === 'win') markCleared(TUTORIAL_ID);
+              setScreen({ k: 'menu' });
+              return;
+            }
             if (r === 'retry') { recordResult(false); setScreen({ ...screen, key: Date.now() }); return; }
             if (r !== 'quit') recordResult(r === 'win');
             if (ch) {

@@ -414,7 +414,8 @@ img { -webkit-user-drag: none; }
 .mb-label { font-family: var(--title); font-weight: 800; font-size: 28px; letter-spacing: 3px; }
 .mb-sub { font-size: 14px; color: #c9b48a; }
 .menu-btn.disabled { opacity: .55; }
-.snd-toggle { position: absolute; right: 26px; top: 22px; z-index: 10; background: #0008; color: #f3d98b; border: 1px solid #c9a24a66; padding: 6px 14px; border-radius: 3px; font-size: 14px; }
+.menu-corner { position: absolute; right: 26px; top: 22px; z-index: 10; display: flex; gap: 8px; }
+.snd-toggle { position: relative; background: #0008; color: #f3d98b; border: 1px solid #c9a24a66; padding: 6px 14px; border-radius: 3px; font-size: 14px; }
 .menu-foot { position: absolute; left: 110px; bottom: 28px; color: #a8916a; font-size: 13px; z-index: 10; letter-spacing: 1px; }
 
 /* screen header */
@@ -850,3 +851,33 @@ img { -webkit-user-drag: none; }
 @keyframes formGap { to { box-shadow: 0 0 28px #e2b453aa; } }
 .unit.neighbor .u-frame { filter: drop-shadow(0 0 6px #f3d98b) drop-shadow(0 0 16px #e2b453aa); }
 .unit.neighbor { transform: translateY(-4px); transition: transform .15s; }
+
+/* ─── tutorial coach ─────────────────────────────────────── */
+.coach-spot {
+  position: absolute; z-index: 72; pointer-events: none; border-radius: 22px;
+  border: 3px solid #ffd76a; box-shadow: 0 0 0 2px #2a1606, 0 0 22px 8px #ffb84a99, inset 0 0 14px #ffd76a66;
+  animation: spotPulse 1.5s ease-in-out infinite; transition: left .25s, top .25s, width .25s, height .25s;
+}
+.coach-spot.dim { box-shadow: 0 0 0 2px #2a1606, 0 0 22px 8px #ffb84a99, inset 0 0 14px #ffd76a66, 0 0 0 3000px #0009; }
+.coach-dim { position: absolute; inset: 0; z-index: 72; pointer-events: none; background: #0009; }
+@keyframes spotPulse { 50% { border-color: #fff3c4; filter: brightness(1.25); } }
+.coach {
+  position: absolute; left: 1100px; width: 470px; z-index: 90; padding: 16px 20px 18px;
+  background: linear-gradient(#f1e3c2, #dcc391); color: var(--ink);
+  border: 2px solid #6b4612; border-radius: 4px;
+  box-shadow: 0 0 0 4px #2a1606, 0 0 0 6px #c9a24a, 0 18px 40px #000c, inset 0 0 30px #8a5a2033;
+  animation: coachIn .35s cubic-bezier(.2,1.3,.4,1);
+}
+.coach.low { top: 588px; }
+.coach.high { top: 128px; }
+@keyframes coachIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.coach-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.coach-count { font-family: var(--title); font-size: 12px; letter-spacing: 2px; color: #7a5420; }
+.coach-skip { background: none; border: none; font-size: 13px; color: #7a5420; text-decoration: underline; padding: 0; }
+.coach-skip:hover { color: var(--blood); }
+.coach-title { font-family: var(--title); font-weight: 800; font-size: 22px; color: #3b2208; margin-bottom: 8px; }
+.coach-text p { margin: 0 0 6px; font-size: 16.5px; line-height: 1.55; }
+.coach-text b { color: var(--blood); }
+.coach-next { margin-top: 10px; float: right; font-size: 17px; padding: 8px 22px; }
+.coach-do { margin-top: 10px; font-family: var(--title); font-weight: 700; font-size: 15px; color: #2e6b2e; animation: doPulse 1.4s ease-in-out infinite; }
+@keyframes doPulse { 50% { opacity: .5; } }
