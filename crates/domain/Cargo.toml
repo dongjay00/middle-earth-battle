@@ -1,0 +1,9 @@
+[package]
+name = "meb-domain"
+description = "The rules of the game: cards, turns, AI, story and tutorial. Pure and deterministic, no dependencies"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+serde_json = "1"
