@@ -1,0 +1,13 @@
+[package]
+name = "meb-render"
+description = "2D sprite renderer: art is baked once on the CPU, then every frame is one instanced draw call"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles", "webgpu", "webgl"] }
+bytemuck = { version = "1", features = ["derive"] }
+tiny-skia = "0.11.4"
+ttf-parser = "0.25"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "webp"] }

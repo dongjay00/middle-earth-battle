@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가운데땅 전투 2.0 렌더러 시험</title>
+<style>html,body{margin:0;height:100%;background:#0d0906;overflow:hidden}canvas{width:100vw;height:100vh;display:block;touch-action:none}</style>
+</head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import init, { WebShow } from './pkg/meb_spike.js';
+const c = document.getElementById('c');
+const fit = () => { c.width = Math.round(innerWidth * devicePixelRatio); c.height = Math.round(innerHeight * devicePixelRatio); };
+const t0 = performance.now();
+await init(); fit();
+const show = await WebShow.create(c, new URLSearchParams(location.search).has('webgl'));
+window.show = show; window.loadMs = performance.now() - t0;
+let timer;
+addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { fit(); show.resize(c.width, c.height); }, 150); });
+const send = (k) => (e) => { if (k === 0) c.setPointerCapture(e.pointerId); show.pointer(k, e.clientX * devicePixelRatio, e.clientY * devicePixelRatio, e.pointerType === 'touch'); };
+c.addEventListener('pointerdown', send(0)); c.addEventListener('pointermove', send(1)); c.addEventListener('pointerup', send(2)); c.addEventListener('pointercancel', send(2));
+const loop = (t) => { show.frame(t); requestAnimationFrame(loop); };
+requestAnimationFrame(loop);
+</script></body></html>
