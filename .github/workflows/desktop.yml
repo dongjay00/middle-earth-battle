@@ -61,3 +61,13 @@ jobs:
         with: { name: "shots-${{ matrix.name }}", path: shots, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with: { name: "desktop-${{ matrix.name }}", path: target/desktop, if-no-files-found: error }
+  # the same steps as on Vercel, on the same kind of system
+  web:
+    runs-on: ubuntu-latest
+    container: amazonlinux:2023
+    timeout-minutes: 30
+    steps:
+      - run: dnf install -qy git tar gzip gcc findutils
+      - uses: actions/checkout@v7
+      - run: sh crates/shell/web/vercel.sh
+      - run: test -s target/web/pkg/meb_shell_bg.wasm && test -s target/web/index.html && test -d target/web/assets/art
