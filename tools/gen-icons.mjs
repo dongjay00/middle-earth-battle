@@ -83,4 +83,5 @@ await png(bleed(0.58, false), 1024, M + 'android-icon-monochrome.png');
 await sharp(Buffer.from(bleed(0.0001).replace(/<g transform[^]*?<\/g>\n<\/svg>/, '</svg>')), { density: 1700 }).resize(1024, 1024).png().toFile(M + 'android-icon-background.png');
 await png(bleed(0.9, false), 1024, M + 'splash-icon.png');
 await png(tile, 48, M + 'favicon.png');
+await png(tile, 512, ROOT + 'docs/icon.png'); // README
 console.log('icons written');
