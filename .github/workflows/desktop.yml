@@ -1,0 +1,63 @@
+# Tests the game on Windows and Linux, builds the desktop apps and runs them once.
+# The builds are not signed here: the key stays off GitHub. crates/shell/desktop/collect.sh fetches and signs them.
+name: desktop
+on:
+  push:
+    branches: [main, v2-rust]
+    paths: [crates/**, apps/mobile/assets/**, packages/core/**, Cargo.*, .github/workflows/desktop.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          # the oldest one there is, so that the program runs on older systems too
+          - { name: linux, os: ubuntu-22.04 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy libasound2-dev xvfb mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 imagemagick
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --profile fast
+      - run: crates/shell/desktop/build.sh
+      - name: Run it (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir shots
+          xvfb-run -s "-screen 0 1280x800x24" bash -c 'target/desktop/middle-earth-battle-*-linux-x64 story --bench & sleep 13; import -window root shots/linux.png; wait %1'
+      - name: Run it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          mkdir shots | Out-Null
+          $p = Start-Process (Get-Item target/desktop/*.exe) -ArgumentList story, --bench -PassThru -RedirectStandardOutput shots/out.txt -RedirectStandardError shots/err.txt
+          Start-Sleep 13
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd/shots/windows.png")
+          $ended = $p.WaitForExit(30000)
+          Get-Content shots/out.txt, shots/err.txt
+          if (-not $ended) { $p.Kill(); throw "it did not end" }
+          if ($p.ExitCode) { throw "exit code $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "shots-${{ matrix.name }}", path: shots, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: "desktop-${{ matrix.name }}", path: target/desktop, if-no-files-found: error }

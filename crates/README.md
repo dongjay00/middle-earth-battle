@@ -64,6 +64,7 @@ apps/ios/build-ipa.sh
 ```bash
 (cd apps/android && ./gradlew assembleRelease -Prelease)   # 1.x를 잇는 진짜 앱. ~/.config/middle-earth-battle의 키로 서명
 crates/shell/desktop/build.sh                              # 이 컴퓨터용 데스크톱 앱 → target/desktop
+crates/shell/desktop/collect.sh                            # GitHub가 이 커밋으로 만든 윈도우·리눅스용을 받아 서명
 ```
 
 데스크톱 업데이트는 `~/.config/middle-earth-battle/update.key`로 서명하고, 앱에는 짝인 공개 키(`crates/shell/desktop/update.pub`)가 들어 있습니다.

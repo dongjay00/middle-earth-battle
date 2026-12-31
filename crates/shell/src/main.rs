@@ -2,6 +2,9 @@
 //!
 //! middle-earth-battle [versus | decks | collection | credits | story | tutorial | <chapter>] [--bench] [--update]
 //! --bench: print frame times after ten seconds and quit. --update: take a new version without asking.
+// no console window beside the game
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
 fn main() {}
 
