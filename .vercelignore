@@ -1,3 +1,6 @@
-# The web deployment never needs the mobile app (its own native deps, ~70 MB of assets) or the asset tools
-apps/mobile/
+# The web build needs crates/ and the art, fonts and sounds in apps/mobile/assets; none of the apps
+apps/mobile/*
+!apps/mobile/assets
+apps/android/
+apps/ios/
 tools/
