@@ -1,5 +1,5 @@
 //! 1.x 엔진과의 일치: 같은 행동을 하면 가능한 수, 일어난 일, 그 순간의 상태가 모두 같아야 한다.
-//! 기록을 만드는 방법은 fixtures/parity.ts 에 있다.
+//! 기록(fixtures/parity.jsonl)은 1.x 엔진이 만들었다. 만든 코드는 `v1-final` 태그의 fixtures/parity.ts 에 있다.
 
 use meb_domain::ai::{Difficulty, choose_action};
 use meb_domain::deck::{DeckDef, pool_for};

@@ -473,7 +473,7 @@ impl Font {
 mod tests {
     use super::*;
 
-    fn font() -> Font { Font::new(include_bytes!("../../../apps/mobile/assets/fonts/NanumMyeongjo-Regular.ttf")) }
+    fn font() -> Font { Font::new(include_bytes!("../../../assets/fonts/NanumMyeongjo-Regular.ttf")) }
     fn lines(t: &Text) -> Vec<String> { t.lines(&font()).iter().map(|l| l.iter().map(|g| g.0).collect()).collect() }
 
     #[test]

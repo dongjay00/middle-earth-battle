@@ -1,12 +1,12 @@
-// Builds the web favicon and the mobile app icons from one SVG design.
-// The favicon is a framed tile; app icons are full-bleed (iOS and Android cut their own shape out of the square,
+// Builds the icons of every platform from one SVG design.
+// The favicon and the README icon are a framed tile; app icons are full-bleed (iOS and Android cut their own shape out of the square,
 // so any frame drawn at the edge would be clipped) with the motif kept inside every mask's safe zone.
 // usage (from the repo root): node tools/gen-icons.mjs   or   npm run icons
 import sharp from 'sharp';
 import { writeFileSync } from 'node:fs';
 
 const ROOT = new URL('../', import.meta.url).pathname;
-const WEB = ROOT + 'apps/web/public/';
+const WEB = ROOT + 'crates/shell/web/public/';
 
 /** The ring + star motif, drawn in a 64×64 box. */
 const motif = `
@@ -74,14 +74,15 @@ const bleed = (k, withGround = true) => `<svg xmlns="http://www.w3.org/2000/svg"
 writeFileSync(WEB + 'favicon.svg', tile);
 const png = (src, size, out) => sharp(Buffer.from(src), { density: Math.ceil((size / 64) * 72 * 1.5) }).resize(size, size).png().toFile(out);
 await png(tile, 32, WEB + 'favicon-32.png');
-const M = ROOT + 'apps/mobile/assets/';
-// iOS rounds ~22% off the corners: motif at 78% keeps clear of them
-await sharp(Buffer.from(bleed(0.78)), { density: 1700 }).resize(1024, 1024).flatten({ background: '#1a1008' }).png().toFile(M + 'icon.png');
-// Android adaptive: 108dp layers, only the central 66dp circle is guaranteed visible → motif at 58%
-await png(bleed(0.58, false), 1024, M + 'android-icon-foreground.png');
-await png(bleed(0.58, false), 1024, M + 'android-icon-monochrome.png');
-await sharp(Buffer.from(bleed(0.0001).replace(/<g transform[^]*?<\/g>\n<\/svg>/, '</svg>')), { density: 1700 }).resize(1024, 1024).png().toFile(M + 'android-icon-background.png');
-await png(bleed(0.9, false), 1024, M + 'splash-icon.png');
-await png(tile, 48, M + 'favicon.png');
+const ANDROID = ROOT + 'apps/android/app/src/main/res/mipmap-xxxhdpi/';
 await png(tile, 512, ROOT + 'docs/icon.png'); // README
+// iOS rounds ~22% off the corners: motif at 78% keeps clear of them. The desktop apps and the web's touch icon use it too
+const app = await sharp(Buffer.from(bleed(0.78)), { density: 1700 }).resize(1024, 1024).flatten({ background: '#1a1008' }).png().toBuffer();
+writeFileSync(ROOT + 'assets/icon.png', app);
+writeFileSync(ROOT + 'apps/ios/MiddleEarthBattle/Assets.xcassets/AppIcon.appiconset/icon.png', app);
+await sharp(app).resize(180, 180).toFile(WEB + 'icon-180.png');
+// Android adaptive: 108dp layers, only the central 66dp circle is guaranteed visible → motif at 58%
+await png(bleed(0.58, false), 432, ANDROID + 'icon_foreground.png');
+await png(bleed(0.58, false), 432, ANDROID + 'icon_monochrome.png');
+await sharp(Buffer.from(bleed(0.0001).replace(/<g transform[^]*?<\/g>\n<\/svg>/, '</svg>')), { density: 1700 }).resize(432, 432).png().toFile(ANDROID + 'icon_background.png');
 console.log('icons written');

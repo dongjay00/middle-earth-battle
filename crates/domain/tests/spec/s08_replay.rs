@@ -1,4 +1,4 @@
-//! 1.x가 기록한 대국(packages/core/tests/fixtures/replays.json)을 다시 두면 같은 결과가 나와야 한다.
+//! 1.x가 기록한 대국(fixtures/replays.json)을 다시 두면 같은 결과가 나와야 한다.
 
 use crate::helpers::*;
 use meb_domain::ai::{Difficulty, choose_action};
@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 static REPLAYS: LazyLock<Vec<Value>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../../packages/core/tests/fixtures/replays.json")).unwrap()
+    serde_json::from_str(include_str!("../fixtures/replays.json")).unwrap()
 });
 
 fn setup(v: &Value) -> Setup {

@@ -2,7 +2,7 @@
 use std::{env, fmt::Write, fs, path::Path};
 
 fn main() {
-    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../apps/mobile/assets");
+    let root = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../assets");
     let web = env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "wasm32";
     let mut files = Vec::new();
     for dir in ["art", "ui", "tex", "fonts"] {

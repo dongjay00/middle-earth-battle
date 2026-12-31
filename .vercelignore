@@ -1,6 +1,4 @@
-# The web build needs crates/ and the art, fonts and sounds in apps/mobile/assets; none of the apps
-apps/mobile/*
-!apps/mobile/assets
-apps/android/
-apps/ios/
+# The web build needs only crates/ and assets/
+apps/
+docs/
 tools/

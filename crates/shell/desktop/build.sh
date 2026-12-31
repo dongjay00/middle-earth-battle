@@ -21,8 +21,8 @@ if [ "$(uname -s)" = Darwin ]; then
   mkdir -p "$APP/MacOS" "$APP/Resources" "$OUT/icon.iconset"
   cp "$BIN" "$APP/MacOS/middle-earth-battle"
   for s in 16 32 128 256 512; do
-    sips -z $s $s apps/mobile/assets/icon.png --out "$OUT/icon.iconset/icon_${s}x$s.png" >/dev/null
-    sips -z $((s * 2)) $((s * 2)) apps/mobile/assets/icon.png --out "$OUT/icon.iconset/icon_${s}x$s@2x.png" >/dev/null
+    sips -z $s $s assets/icon.png --out "$OUT/icon.iconset/icon_${s}x$s.png" >/dev/null
+    sips -z $((s * 2)) $((s * 2)) assets/icon.png --out "$OUT/icon.iconset/icon_${s}x$s@2x.png" >/dev/null
   done
   iconutil -c icns "$OUT/icon.iconset" -o "$APP/Resources/icon.icns" && rm -r "$OUT/icon.iconset"
   cat > "$APP/Info.plist" <<PLIST

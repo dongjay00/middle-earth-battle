@@ -3,7 +3,7 @@ use meb_app::out::{Mood, Out, Sfx};
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 use std::io::Cursor;
 
-macro_rules! wav { ($n:literal) => { include_bytes!(concat!("../../../apps/mobile/assets/sfx/", $n, ".wav")) }; }
+macro_rules! wav { ($n:literal) => { include_bytes!(concat!("../../../assets/sfx/", $n, ".wav")) }; }
 
 fn effect(s: Sfx) -> &'static [u8] {
     use Sfx::*;

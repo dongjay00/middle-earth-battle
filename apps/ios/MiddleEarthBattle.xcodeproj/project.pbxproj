@@ -9,7 +9,7 @@
 		A00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		A00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-rust.sh"; sourceTree = "<group>"; };
-		A00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = folder; name = sfx; path = ../mobile/assets/sfx; sourceTree = "<group>"; };
+		A00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = folder; name = sfx; path = ../../assets/sfx; sourceTree = "<group>"; };
 		A00000000000000000000007 = {isa = PBXBuildFile; fileRef = A00000000000000000000006; };
 		A00000000000000000000010 = {isa = PBXGroup; children = (A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000005, A00000000000000000000006, A00000000000000000000011); sourceTree = "<group>"; };
 		A00000000000000000000011 = {isa = PBXGroup; children = (A00000000000000000000001); name = Products; sourceTree = "<group>"; };

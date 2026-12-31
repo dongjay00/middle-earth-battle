@@ -57,7 +57,8 @@ crates/
 apps/
   android/   안드로이드 앱 (Kotlin)
   ios/       iOS 앱 (Swift)
-  mobile/assets/   모든 플랫폼이 함께 쓰는 그림, 글꼴, 소리
+assets/      모든 플랫폼이 함께 쓰는 그림, 글꼴, 소리
+tools/       배포 파일 만들기, 아이콘 만들기
 ```
 
 ```bash
@@ -75,48 +76,10 @@ cargo test --workspace --profile fast      # 규칙과 화면 테스트
 
 ## 1.x (TypeScript)
 
-`apps/web`, `apps/mobile`, `packages/core`에 남아 있습니다. 규칙이 1.x와 같은지 비교하는 테스트의 기준이며, 더는 배포하지 않습니다.
-
-<details>
-<summary>1.x의 코드 위치와 테스트</summary>
-
-`npm install`로 준비합니다.
-
-**코드 위치**
-
-```
-packages/core/src/engine/   규칙 엔진(types, ops, engine), 카드 정의(cards.ts, cards2.ts, 대열 카드 cards3.ts), 덱(decks.ts), 덱 규칙(deckrules.ts)
-packages/core/src/ai/       AI(평가 함수 + 빔 탐색)
-packages/core/src/story/    스토리 장, 대사, 스크립트 규칙
-packages/core/tests/        규칙 명세 테스트, AI 대 AI 밸런스 시뮬레이션, 재생 기록
-apps/web/src/ui/            웹 화면, 전투 연출(GSAP + 캔버스 파티클), 효과음 및 음악(WebAudio 합성)
-apps/web/public/art/        카드 그림(퍼블릭 도메인)과 credits.json
-apps/mobile/src/            앱 화면(React Native)과 Skia로 그리는 전장
-```
-
-**테스트**
-
-`npm test`로 전체를 실행합니다. `packages/core/tests/spec/`의 테스트는 게임 규칙의 명세 역할을 하며, 설명은 모두 한글로 적혀 있습니다.
-
-| 파일 | 내용 |
-|---|---|
-| `01-setup-and-turns` | 게임 시작, 선후공, 희망, 드로우·탈진, 손패 10장·전장 7칸 제한, 승패, 결정론 |
-| `02-combat-and-keywords` | 공격 규칙, 방패벽·돌격·기습·가호·은신·모르굴 독·기절 |
-| `03-corruption-locations-heroes` | 타락, 지형 지속 시간, 영웅 능력 14종, 죽음 처리 순서 |
-| `04~06-cards-*`, `09-expansion` | 카드 180종(수집 145 + 토큰 18 + 스토리 전용 17)의 효과, 발굴, 덱 규칙, 새 장의 스크립트 |
-| `10-formation` | 대열: 놓는 위치(pos), 양옆 판정, 사이·맨 끝 조건, 유언 시 빈자리의 이웃, AI가 모든 자리를 후보로 보는지 |
-| `07-story` | 스토리 15장의 데이터, 버티기 승리 조건, 스크립트 이벤트 |
-| `08-replay` | 기록된 대국 재생(플랫폼 간 일치 검증) |
-| `apps/web/tests/art-check` | 모든 카드·영웅·장의 그림 파일이 웹에 있는지 |
-
-`packages/core/tests/helpers.ts`의 `arena()`, `put()`, `play()`로 원하는 상황을 바로 만들 수 있습니다.
-
-**다른 플랫폼으로 옮길 때:** `packages/core/tests/fixtures/replays.json`에는 "설정 + 시드 + 행동 목록 → 최종 상태 요약"이 기록되어 있습니다. 다른 언어로 엔진을 새로 구현했다면 같은 행동을 재생해 결과가 같은지 비교하면 됩니다. 이때 난수(mulberry32)와 uid를 매기는 순서까지 같아야 합니다. 규칙을 의도적으로 바꿨다면 `UPDATE_REPLAYS=1 npx vitest run tests/spec/08-replay.test.ts` (packages/core에서)로 기록을 다시 만듭니다.
-
-</details>
+React와 React Native로 만든 1.x의 코드는 [`v1-final`](https://github.com/dongjay00/middle-earth-battle/tree/v1-final) 태그에 있습니다. 1.x 엔진이 둔 대국의 기록은 `crates/domain/tests/fixtures/`에 남아 있고, 2.0의 규칙이 1.x와 같은지 테스트가 비교합니다.
 
 ## 그림 출처
 
-모든 카드 그림은 위키미디어 커먼즈의 **퍼블릭 도메인** 작품입니다. 귀스타브 도레, 아서 래컴, 하워드 파일, 랜돌프 콜더컷, 욘 바우에르, 테오도르 키텔센, 존 마틴, 토머스 콜, 알베르트 비어슈타트 등의 작품을 썼습니다. 스토리 지도는 Ian Alexander의 「Sketch Map of Middle-earth」(CC BY-SA 4.0)를 바탕으로 원본 글자를 지우고 고지도풍으로 다시 그린 뒤 한글 지명을 넣었습니다. 지도를 고치려면 `apps/web/src/ui/MapArt.tsx`를 수정한 뒤 `#mapexport` 화면을 캡처해 `apps/web/public/art/map_world.jpg`와 `apps/mobile/assets/art/map_world.jpg`를 다시 만듭니다. 작품별 출처는 `apps/mobile/assets/art/credits.json`과 게임 안의 "그림 출처" 화면에서 볼 수 있습니다.
+모든 카드 그림은 위키미디어 커먼즈의 **퍼블릭 도메인** 작품입니다. 귀스타브 도레, 아서 래컴, 하워드 파일, 랜돌프 콜더컷, 욘 바우에르, 테오도르 키텔센, 존 마틴, 토머스 콜, 알베르트 비어슈타트 등의 작품을 썼습니다. 스토리 지도는 Ian Alexander의 「Sketch Map of Middle-earth」(CC BY-SA 4.0)를 바탕으로 원본 글자를 지우고 고지도풍으로 다시 그린 뒤 한글 지명을 넣었습니다. 지도(`assets/art/map_world.jpg`)를 그린 코드는 `v1-final` 태그의 `apps/web/src/ui/MapArt.tsx`에 있습니다. 작품별 출처는 `assets/art/credits.json`과 게임 안의 "그림 출처" 화면에서 볼 수 있습니다.
 
 『호빗』과 『반지의 제왕』 속 이름과 이야기에 대한 권리는 톨킨 재단과 각 권리자에게 있습니다. 이 프로젝트는 개인적으로 즐기기 위한 것이며 상업적으로 배포하지 않습니다.

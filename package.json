@@ -1,25 +1,10 @@
 {
   "name": "middle-earth-battle",
   "private": true,
-  "version": "1.0.7",
-  "description": "가운데땅 전투: 톨킨 팬 카드 배틀 게임 (web · iOS · Android)",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
   "scripts": {
-    "dev": "npm run dev -w @meb/web",
-    "build": "npm run build -w @meb/web",
-    "test": "npm test -w @meb/core && npm test -w @meb/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "mobile": "npm start -w @meb/mobile",
     "icons": "node tools/gen-icons.mjs"
   },
   "devDependencies": {
     "sharp": "^0.35.6"
-  },
-  "overrides": {
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
   }
 }

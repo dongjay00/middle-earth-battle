@@ -8,7 +8,7 @@ V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 RUN=
 for r in $(gh run list --workflow desktop.yml --status success --limit 10 --json databaseId,headSha -q '.[] | "\(.databaseId):\(.headSha)"'); do
   # scripts and notes do not end up in the programs
-  if git diff --quiet "${r#*:}" HEAD -- Cargo.toml Cargo.lock crates apps/mobile/assets ':(exclude)*.sh' ':(exclude)*.md' 2>/dev/null; then RUN=${r%%:*}; break; fi
+  if git diff --quiet "${r#*:}" HEAD -- Cargo.toml Cargo.lock crates assets ':(exclude)*.sh' ':(exclude)*.md' 2>/dev/null; then RUN=${r%%:*}; break; fi
 done
 [ -n "$RUN" ] || { echo "GitHub has no finished build of these sources" >&2; exit 1; }
 NEW=$(mktemp -d)

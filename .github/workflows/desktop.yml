@@ -4,7 +4,7 @@ name: desktop
 on:
   push:
     branches: [main, v2-rust]
-    paths: [.vercelignore, vercel.json, crates/**, apps/mobile/assets/**, packages/core/**, Cargo.*, .github/workflows/desktop.yml]
+    paths: [.vercelignore, vercel.json, crates/**, assets/**, Cargo.*, .github/workflows/desktop.yml]
   workflow_dispatch:
 permissions:
   contents: read

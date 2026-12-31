@@ -21,7 +21,7 @@ android {
         manifestPlaceholders["label"] = if (release != null) "가운데땅 전투" else "가운데땅 2.0 시험"
         ndk { abiFilters += "arm64-v8a" }
     }
-    sourceSets["main"].assets.srcDir("../../mobile/assets/sfx")
+    sourceSets["main"].assets.srcDir("../../../assets/sfx")
     if (release == "") signingConfigs.create("release") {
         val k = Properties().apply { keyFile.inputStream().use(::load) }
         storeFile = keyFile.resolveSibling(k.getProperty("storeFile"))
