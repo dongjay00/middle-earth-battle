@@ -66,6 +66,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_LDFLAGS = ("-lmeb_shell", "-lc++", "-framework", Metal, "-framework", QuartzCore, "-framework", UIKit, "-framework", AVFoundation);
 				PRODUCT_BUNDLE_IDENTIFIER = com.dongjay.middleearthbattle.trial;
+				APP_NAME = "가운데땅 2.0 시험";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OBJC_BRIDGING_HEADER = MiddleEarthBattle/meb.h;
@@ -92,6 +93,7 @@
 				MARKETING_VERSION = 2.0.0;
 				OTHER_LDFLAGS = ("-lmeb_shell", "-lc++", "-framework", Metal, "-framework", QuartzCore, "-framework", UIKit, "-framework", AVFoundation);
 				PRODUCT_BUNDLE_IDENTIFIER = com.dongjay.middleearthbattle.trial;
+				APP_NAME = "가운데땅 2.0 시험";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_COMPILATION_MODE = wholemodule;

@@ -1,40 +1,40 @@
 # 가운데땅 전투 (Battle for Middle-earth)
 
-톨킨의 『호빗』과 『반지의 제왕』에 바치는 **비상업 팬 프로젝트**로, 웹과 iOS·안드로이드 앱으로 즐기는 수집형 카드 배틀 게임입니다.
+톨킨의 『호빗』과 『반지의 제왕』에 바치는 **비상업 팬 프로젝트**로, 웹, 안드로이드, iOS, 데스크톱(macOS·Windows·Linux)에서 즐기는 수집형 카드 배틀 게임입니다.
 
-## 저장소 구조 (npm workspaces 모노레포)
+## 저장소 구조
+
+2.0부터 게임은 Rust로 만들고, 플랫폼마다 얇은 껍데기만 둡니다.
 
 ```
+crates/
+  domain/    게임 규칙: 엔진, AI, 스토리, 덱 규칙 + 한글 명세 테스트
+  render/    그리기 (wgpu)
+  app/       화면: 메뉴, 대전, 덱 편집기, 도감, 스토리 + 화면 명세 테스트
+  shell/     데스크톱 앱, 웹 페이지, 안드로이드·iOS 연결부
 apps/
-  web/       @meb/web     웹 (Vite + React, GSAP, WebAudio) → Vercel
-  mobile/    @meb/mobile  앱 (Expo + React Native + Skia) → APK · IPA
-packages/
-  core/      @meb/core    공통 게임 규칙: 엔진, AI, 스토리, 덱 규칙 + 규칙 명세 테스트
-tools/                    웹의 그래픽·소리를 앱용 파일로 뽑는 도구, 웹·앱 아이콘 생성
+  android/   안드로이드 앱 (Kotlin)
+  ios/       iOS 앱 (Swift)
+  mobile/assets/   모든 플랫폼이 함께 쓰는 그림, 글꼴, 소리
 ```
 
-웹과 앱은 공통 규칙을 `@meb/core/engine/...`, `@meb/core/ai/...`, `@meb/core/story/...`처럼 **패키지 이름으로** 불러옵니다.
-`@meb/core`는 빌드 없이 TypeScript 원본을 그대로 내보내고, Vite와 Metro가 각각 직접 컴파일합니다.
+1.x(TypeScript)는 `apps/web`, `apps/mobile`, `packages/core`에 남아 있습니다. 규칙이 1.x와 같은지 비교하는 테스트의 기준이며, 더는 배포하지 않습니다.
 
 ## 실행
 
 ```bash
-npm install          # 저장소 루트에서 한 번 (모든 워크스페이스 설치)
-npm run dev          # 웹 개발 서버 (apps/web)
-npm run build        # 웹 빌드 → apps/web/dist
-npm test             # 공통 규칙 테스트 + 웹 그림 파일 확인
-npm run typecheck    # core · web · mobile 타입 검사
-npm run mobile       # 앱 개발 서버 (Expo Go로 접속)
-npm run icons        # 웹 파비콘과 앱 아이콘 다시 생성
+cargo run --profile fast -p meb-shell      # 데스크톱
+cargo test --workspace --profile fast      # 규칙과 화면 테스트
+npm install && npm test                    # 1.x 규칙 테스트
 ```
 
-앱 빌드와 릴리스는 [`apps/mobile/README.md`](apps/mobile/README.md)를 보세요.
+웹, 안드로이드, iOS를 만드는 방법과 자동 업데이트는 [`crates/README.md`](crates/README.md)를 보세요.
 
 ## 버전 · 배포
 
-- **버전**: 루트, `@meb/core`, `@meb/web`, `@meb/mobile`(`package.json`과 `app.json`)이 모두 같은 번호를 씁니다. 웹과 앱 화면 하단에 표시됩니다. 스토어 빌드 번호는 `apps/mobile/app.json`의 `ios.buildNumber`, `android.versionCode`입니다.
-- **웹 (Vercel)**: `vercel.json`이 웹 워크스페이스만 설치·빌드하고 `apps/web/dist`를 배포합니다. `apps/mobile`, `tools`만 바뀐 커밋은 빌드를 건너뜁니다(`ignoreCommand`). `packages/core`가 바뀌면 웹도 다시 배포됩니다.
-- **앱**: [GitHub Releases](https://github.com/dongjay00/middle-earth-battle/releases/latest)에 안드로이드 APK와 iOS용 서명 안 된 IPA(사이드로딩용)를 올립니다.
+- **버전**: `Cargo.toml` 한 곳에만 씁니다. 화면 하단과 모든 앱의 버전, 빌드 번호(2.1.3 → 20103)가 여기서 나옵니다.
+- **웹 (Vercel)**: `main`에 올리면 `crates/shell/web/vercel.sh`로 만들어 배포합니다.
+- **앱**: `tools/release.sh`가 모든 파일을 만들고 서명해 `target/dist`에 모읍니다. 이것을 [GitHub Releases](https://github.com/dongjay00/middle-earth-battle/releases/latest)에 `v2.0.0` 형식의 태그로 올리면 설치된 앱들이 새 버전을 알립니다.
 
 ## 모드
 

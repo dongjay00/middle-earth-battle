@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key><true/>
-	<key>CFBundleDisplayName</key><string>가운데땅 2.0 시험</string>
+	<key>CFBundleDisplayName</key><string>$(APP_NAME)</string>
 	<key>CFBundleDevelopmentRegion</key><string>ko</string>
 	<key>UILaunchScreen</key><dict/>
 	<key>UIRequiresFullScreen</key><true/>
