@@ -2,15 +2,22 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="『호빗』과 『반지의 제왕』을 바탕으로 한 비상업 팬 카드 게임"><meta name="theme-color" content="#0d0906">
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="icon-180.png">
 <title>가운데땅 전투</title>
 <style>
 html,body{margin:0;height:100%;background:#0d0906;overflow:hidden;overscroll-behavior:none}
 canvas{width:100vw;height:100vh;height:100dvh;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #note{position:fixed;inset:0;display:grid;place-items:center;color:#c9a24a;font:16px serif;text-align:center;pointer-events:none}
 #safe{position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#turn{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:28px;background:#0d0906;color:#c9a24a;font:20px/1.6 serif;text-align:center}
+#turn i{width:54px;height:92px;border:3px solid;border-radius:10px;animation:turn 2.6s ease-in-out infinite}
+@keyframes turn{0%,25%{transform:none}60%,100%{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){#turn i{animation:none;transform:rotate(90deg)}}
+@media (max-aspect-ratio:1/1){#turn{display:grid}}
 </style>
 </head>
-<body><canvas id="c"></canvas><div id="note">불러오는 중…</div><div id="safe"></div>
+<body><canvas id="c"></canvas><div id="note">불러오는 중…</div><div id="safe"></div><div id="turn"><i></i>화면을 가로로 돌려 주세요</div>
 <script type="module">
 import init, { Game, fonts, sounds, put } from './pkg/meb_shell.js';
 // ?webgl: do without WebGPU, ?play= versus, decks, collection, credits, story, tutorial or a chapter's id, ?seed=
