@@ -96,6 +96,13 @@ pub fn round_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Path {
     p.finish().unwrap()
 }
 
+/// Several shapes as one.
+pub fn union(paths: &[Path]) -> Path {
+    let mut pb = PathBuilder::new();
+    for p in paths { pb.push_path(p) }
+    pb.finish().expect("paths are not empty")
+}
+
 pub fn circle(x: f32, y: f32, r: f32) -> Path {
     PathBuilder::from_circle(x, y, r).unwrap()
 }
@@ -265,22 +272,27 @@ impl Bake {
     }
 
     /// Draw another bake with the same area on top.
+    pub fn density(&self) -> f32 { self.pm.width() as f32 / self.rect[2] }
+    /// Lay over a picture of the same place baked at another density.
+    pub fn over_scaled(&mut self, o: &Bake) -> &mut Self { let [x, y, w, h] = o.rect; self.image(&o.pm, x, y, w, h, 1.0, None) }
     pub fn over(&mut self, o: &Bake) -> &mut Self {
         self.pm.draw_pixmap(0, 0, o.pm.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
         self
     }
 
     pub fn text(&mut self, font: &Font, t: &Text) -> &mut Self {
-        let lines = font.wrap(t.text, t.size, t.width, t.spacing);
+        let lines = t.lines(font);
         let lh = t.size * t.line_height;
-        let top = t.cy - lh * lines.len() as f32 / 2.0;
+        let top = if t.top { t.y } else { t.y - lh * lines.len() as f32 / 2.0 };
         for (i, line) in lines.iter().enumerate() {
-            let w = font.width(line, t.size, t.spacing);
+            let x = if t.left { t.x } else { t.x - t.measure(font, line) / 2.0 };
             let base = top + lh * (i as f32 + 0.5) + t.size * font.middle();
-            if let Some(p) = font.outline(line, t.size, t.spacing, t.cx - w / 2.0, base) {
-                if let Some((c, sw)) = t.stroke { self.stroke(&p, rgba(c), sw); }
-                self.fill(&p, rgba(t.color));
+            let [plain, strong] = t.outline(font, line, x, base);
+            for p in [&plain, &strong].into_iter().flatten() {
+                if let Some((c, sw)) = t.stroke { self.stroke(p, rgba(c), sw); }
             }
+            if let Some(p) = plain { self.fill(&p, rgba(t.color)); }
+            if let Some(p) = strong { self.fill(&p, rgba(t.strong.map_or(t.color, |s| s.1))); }
         }
         self
     }
@@ -315,25 +327,96 @@ fn box_blur(src: &[u8], dst: &mut [u8], n: usize, lines: usize, r: usize, step: 
     }
 }
 
-/// A centred paragraph.
+/// A paragraph, centred on (x, y) unless told otherwise. Lines break at spaces and at newlines.
+#[derive(Clone, Copy)]
 pub struct Text<'a> {
     pub text: &'a str,
-    pub cx: f32,
-    pub cy: f32,
+    pub x: f32,
+    pub y: f32,
     pub width: f32,
     pub size: f32,
     pub color: u32,
     pub stroke: Option<(u32, f32)>,
     pub spacing: f32,
     pub line_height: f32,
+    /// Lines start at x instead of being centred on it.
+    pub left: bool,
+    /// y is the top of the paragraph instead of its middle.
+    pub top: bool,
+    /// Font and colour of the words written in «…».
+    pub strong: Option<(&'a Font, u32)>,
 }
 
+/// A character, and whether it is emphasised.
+type Glyph = (char, bool);
+
 impl<'a> Text<'a> {
-    pub fn new(text: &'a str, cx: f32, cy: f32, width: f32, size: f32, color: u32) -> Self {
-        Text { text, cx, cy, width, size, color, stroke: None, spacing: 0.0, line_height: 1.25 }
+    pub fn new(text: &'a str, x: f32, y: f32, width: f32, size: f32, color: u32) -> Self {
+        Text { text, x, y, width, size, color, stroke: None, spacing: 0.0, line_height: 1.25, left: false, top: false, strong: None }
     }
     pub fn stroke(mut self, color: u32, width: f32) -> Self { self.stroke = Some((color, width)); self }
     pub fn spacing(mut self, s: f32) -> Self { self.spacing = s; self }
+    pub fn line_height(mut self, h: f32) -> Self { self.line_height = h; self }
+    pub fn left(mut self) -> Self { self.left = true; self }
+    pub fn top(mut self) -> Self { self.top = true; self }
+    pub fn strong(mut self, font: &'a Font, color: u32) -> Self { self.strong = Some((font, color)); self }
+
+    pub fn height(&self, font: &Font) -> f32 { self.lines(font).len() as f32 * self.size * self.line_height }
+    /// Width of the longest line.
+    pub fn widest(&self, font: &Font) -> f32 { self.lines(font).iter().map(|l| self.measure(font, l)).fold(0.0, f32::max) }
+
+    fn font<'f>(&'f self, plain: &'f Font, strong: bool) -> &'f Font { self.strong.filter(|_| strong).map_or(plain, |s| s.0) }
+
+    fn measure(&self, font: &Font, line: &[Glyph]) -> f32 {
+        line.iter().map(|&(c, b)| self.font(font, b).advance(c, self.size)).sum::<f32>() + self.spacing * line.len().saturating_sub(1) as f32
+    }
+
+    fn lines(&self, font: &Font) -> Vec<Vec<Glyph>> {
+        let mut out = Vec::new();
+        let mut strong = false;
+        for para in self.text.split('\n') {
+            let mut line: Vec<Glyph> = Vec::new();
+            for word in para.split(' ') {
+                let mut glyphs = Vec::new();
+                for c in word.chars() {
+                    match c {
+                        '«' if self.strong.is_some() => strong = true,
+                        '»' if self.strong.is_some() => strong = false,
+                        c => glyphs.push((c, strong)),
+                    }
+                }
+                let kept = line.len();
+                if kept > 0 { line.push((' ', false)) }
+                line.extend_from_slice(&glyphs);
+                if self.measure(font, &line) <= self.width { continue }
+                line.truncate(kept);
+                if kept > 0 { out.push(std::mem::take(&mut line)) }
+                // a word wider than the line is broken between characters
+                for g in glyphs {
+                    line.push(g);
+                    if line.len() > 1 && self.measure(font, &line) > self.width {
+                        line.pop();
+                        out.push(std::mem::replace(&mut line, vec![g]));
+                    }
+                }
+            }
+            out.push(line);
+        }
+        out
+    }
+
+    /// Outlines of the plain and the emphasised characters of a line.
+    fn outline(&self, font: &Font, line: &[Glyph], mut x: f32, y: f32) -> [Option<Path>; 2] {
+        let mut pb = [PathBuilder::new(), PathBuilder::new()];
+        for &(c, b) in line {
+            let f = self.font(font, b);
+            if let Some(g) = f.face.glyph_index(c) {
+                f.face.outline_glyph(g, &mut Pen { pb: &mut pb[b as usize], s: self.size / f.em, x, y });
+            }
+            x += f.advance(c, self.size) + self.spacing;
+        }
+        pb.map(PathBuilder::finish)
+    }
 }
 
 pub struct Font {
@@ -362,6 +445,14 @@ impl Font {
         Font { face, em }
     }
 
+    /// Choose the weight of a variable font.
+    pub fn weight(mut self, w: f32) -> Self {
+        self.face.set_variation(ttf_parser::Tag::from_bytes(b"wght"), w);
+        self
+    }
+
+    pub fn has(&self, c: char) -> bool { self.face.glyph_index(c).is_some() }
+
     /// Distance from a line's visual middle down to its baseline, per unit of font size.
     fn middle(&self) -> f32 {
         self.face.capital_height().filter(|&h| h > 0).map_or(0.36, |h| h as f32 / self.em / 2.0)
@@ -376,37 +467,37 @@ impl Font {
         let n = s.chars().count();
         s.chars().map(|c| self.advance(c, size)).sum::<f32>() + spacing * n.saturating_sub(1) as f32
     }
+}
 
-    /// Break at spaces; a word wider than the line is broken between characters.
-    pub fn wrap(&self, s: &str, size: f32, width: f32, spacing: f32) -> Vec<String> {
-        let mut out = Vec::new();
-        for para in s.split('\n') {
-            let mut line = String::new();
-            for word in para.split(' ') {
-                let joined = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
-                if self.width(&joined, size, spacing) <= width { line = joined; continue }
-                if !line.is_empty() { out.push(std::mem::take(&mut line)) }
-                for c in word.chars() {
-                    line.push(c);
-                    if self.width(&line, size, spacing) > width && line.chars().count() > 1 {
-                        line.pop();
-                        out.push(std::mem::replace(&mut line, c.to_string()));
-                    }
-                }
-            }
-            out.push(line);
-        }
-        out
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn font() -> Font { Font::new(include_bytes!("../../../apps/mobile/assets/fonts/NanumMyeongjo-Regular.ttf")) }
+    fn lines(t: &Text) -> Vec<String> { t.lines(&font()).iter().map(|l| l.iter().map(|g| g.0).collect()).collect() }
+
+    #[test]
+    fn 문단은_띄어쓰기에서_줄을_바꾸고_폭을_넘지_않는다() {
+        let t = Text::new("아군 하수인 모두에게 은신을 부여합니다", 0.0, 0.0, 60.0, 10.0, 0);
+        let l = lines(&t);
+        assert!(l.len() > 1);
+        assert_eq!(l.join(" "), t.text);
+        assert!(t.widest(&font()) <= 60.0);
     }
 
-    fn outline(&self, s: &str, size: f32, spacing: f32, mut x: f32, y: f32) -> Option<Path> {
-        let mut pb = PathBuilder::new();
-        for c in s.chars() {
-            if let Some(g) = self.face.glyph_index(c) {
-                self.face.outline_glyph(g, &mut Pen { pb: &mut pb, s: size / self.em, x, y });
-            }
-            x += self.advance(c, size) + spacing;
-        }
-        pb.finish()
+    #[test]
+    fn 한_줄보다_긴_낱말은_글자_사이에서_끊는다() {
+        let t = Text::new("가나다라마바사아자차카타파하", 0.0, 0.0, 40.0, 10.0, 0);
+        assert!(lines(&t).len() > 2);
+        assert_eq!(lines(&t).concat(), t.text);
+    }
+
+    #[test]
+    fn 강조_표시는_글자로_나오지_않는다() {
+        let f = font();
+        let t = Text::new("«방패벽»을 먼저\n무너뜨리세요", 0.0, 0.0, 900.0, 10.0, 0).strong(&f, 1);
+        let l = t.lines(&f);
+        assert_eq!(l.iter().map(|l| l.iter().map(|g| g.0).collect::<String>()).collect::<Vec<_>>(), ["방패벽을 먼저", "무너뜨리세요"]);
+        assert_eq!(l[0].iter().filter(|g| g.1).count(), 3);
     }
 }

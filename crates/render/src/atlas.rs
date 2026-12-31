@@ -36,7 +36,20 @@ struct Layer {
 pub struct Atlas {
     layers: Vec<Layer>,
     /// Pixels waiting to be uploaded.
-    pub pending: Vec<(Tile, Vec<u8>)>,
+    pub pending: Vec<Patch>,
+}
+
+/// Pixels for a rectangle (x, y, width, height) of a layer.
+pub struct Patch {
+    pub layer: u32,
+    pub px: [u32; 4],
+    pub data: Vec<u8>,
+}
+
+/// Cut a length into parts that leave room for a pixel of the neighbours: (start, length).
+fn split(n: u32) -> impl Iterator<Item = (u32, u32)> {
+    let step = if n <= LAYER { LAYER } else { LAYER - 2 };
+    (0..n.div_ceil(step)).map(move |i| (i * step, (n - i * step).min(step)))
 }
 
 impl Atlas {
@@ -73,30 +86,22 @@ impl Atlas {
     /// Add a pixmap covering `rect` (sprite units: x, y, w, h).
     pub fn add(&mut self, pm: &Pixmap, rect: [f32; 4]) -> Sprite {
         let (pw, ph) = (pm.width(), pm.height());
+        let (sx, sy) = (rect[2] / pw as f32, rect[3] / ph as f32);
         let mut tiles = Vec::new();
-        let mut y = 0;
-        while y < ph {
-            let h = (ph - y).min(LAYER);
-            let mut x = 0;
-            while x < pw {
-                let w = (pw - x).min(LAYER);
-                let (layer, ax, ay) = self.place(w, h);
-                let mut data = Vec::with_capacity((w * h * 4) as usize);
-                for row in y..y + h {
-                    let a = ((row * pw + x) * 4) as usize;
-                    data.extend_from_slice(&pm.data()[a..a + (w * 4) as usize]);
+        for (y, h) in split(ph) {
+            for (x, w) in split(pw) {
+                // where a picture is cut, each part keeps a pixel of its neighbour, or filtering would show the seam
+                let (l, t) = (x.min(1), y.min(1));
+                let (fw, fh) = (l + w + (x + w < pw) as u32, t + h + (y + h < ph) as u32);
+                let (layer, ax, ay) = self.place(fw, fh);
+                let mut data = Vec::with_capacity((fw * fh * 4) as usize);
+                for row in y - t..y - t + fh {
+                    let a = ((row * pw + x - l) * 4) as usize;
+                    data.extend_from_slice(&pm.data()[a..a + (fw * 4) as usize]);
                 }
-                let (sx, sy) = (rect[2] / pw as f32, rect[3] / ph as f32);
-                let tile = Tile {
-                    layer,
-                    px: [ax, ay, w, h],
-                    rect: [rect[0] + x as f32 * sx, rect[1] + y as f32 * sy, w as f32 * sx, h as f32 * sy],
-                };
-                self.pending.push((tile, data));
-                tiles.push(tile);
-                x += w;
+                self.pending.push(Patch { layer, px: [ax, ay, fw, fh], data });
+                tiles.push(Tile { layer, px: [ax + l, ay + t, w, h], rect: [rect[0] + x as f32 * sx, rect[1] + y as f32 * sy, w as f32 * sx, h as f32 * sy] });
             }
-            y += h;
         }
         Sprite { tiles }
     }
@@ -136,5 +141,19 @@ mod tests {
         let w: f32 = s.tiles.iter().map(|t| t.rect[2]).sum();
         assert!((w - 500.0).abs() < 1e-3);
         assert_eq!(s.tiles[0].rect[0], 10.0);
+    }
+
+    #[test]
+    fn 나뉜_조각은_이웃의_한_줄을_함께_가져_이음새가_없다() {
+        let mut pm = Pixmap::new(3000, 4).unwrap();
+        for (i, p) in pm.data_mut().chunks_exact_mut(4).enumerate() { let x = i % 3000; p.copy_from_slice(&[(x >> 8) as u8, x as u8, 0, 255]) }
+        let mut a = Atlas::default();
+        let s = a.add(&pm, [0.0, 0.0, 3000.0, 4.0]);
+        let at = |p: &Patch, x: u32| { let i = ((x - p.px[0]) * 4) as usize; (p.data[i] as u32) << 8 | p.data[i + 1] as u32 };
+        let (left, right) = (&s.tiles[0], &s.tiles[1]);
+        let cut = left.rect[2] as u32;
+        assert_eq!(at(&a.pending[0], left.px[0] + left.px[2]), cut);
+        assert_eq!(at(&a.pending[1], right.px[0] - 1), cut - 1);
+        assert_eq!(at(&a.pending[1], right.px[0]), cut);
     }
 }

@@ -6,20 +6,21 @@ use wgpu::*;
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Quad {
-    origin: [f32; 2],
-    axes: [f32; 4],
-    uv: [f32; 4],
-    color: [f32; 4],
-    layer: u32,
+    pub(crate) origin: [f32; 2],
+    pub(crate) axes: [f32; 4],
+    pub(crate) uv: [f32; 4],
+    pub(crate) color: [f32; 4],
+    pub(crate) layer: u32,
 }
 
-/// Placement of a sprite: position, scale, rotation in degrees.
-#[derive(Clone, Copy)]
-pub struct Tf { pub x: f32, pub y: f32, pub s: f32, pub r: f32 }
+/// Placement of a sprite: position, scale, rotation in degrees, and a horizontal squash (for turning cards over).
+#[derive(Clone, Copy, Debug)]
+pub struct Tf { pub x: f32, pub y: f32, pub s: f32, pub r: f32, pub squash: f32 }
 impl Tf {
-    pub fn at(x: f32, y: f32) -> Self { Tf { x, y, s: 1.0, r: 0.0 } }
+    pub fn at(x: f32, y: f32) -> Self { Tf { x, y, s: 1.0, r: 0.0, squash: 1.0 } }
     pub fn scale(mut self, s: f32) -> Self { self.s = s; self }
     pub fn rot(mut self, r: f32) -> Self { self.r = r; self }
+    pub fn squash(mut self, k: f32) -> Self { self.squash = k; self }
     /// A point given in this sprite's own units.
     pub fn point(&self, x: f32, y: f32) -> (f32, f32) {
         let (sn, cs) = self.r.to_radians().sin_cos();
@@ -38,6 +39,7 @@ impl Frame {
         let (sn, cs) = (sn * t.s, cs * t.s);
         for k in &sp.tiles {
             let [x, y, w, h] = k.rect;
+            let (x, w) = (x * t.squash, w * t.squash);
             let p = k.px.map(|v| v as f32 / LAYER as f32);
             self.quads.push(Quad {
                 origin: [t.x + x * cs - y * sn, t.y + x * sn + y * cs],
@@ -48,16 +50,58 @@ impl Frame {
             });
         }
     }
+
+    /// Stretch the middle of a plain sprite over a rectangle.
+    pub fn rect(&mut self, plain: &Sprite, [x, y, w, h]: [f32; 4], color: [f32; 4]) { self.fill(plain, [x, y], [w, 0.0, 0.0, h], color) }
+
+    pub fn line(&mut self, plain: &Sprite, a: (f32, f32), b: (f32, f32), width: f32, color: [f32; 4]) {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let k = width / dx.hypot(dy).max(1e-3);
+        let (nx, ny) = (-dy * k, dx * k);
+        self.fill(plain, [a.0 - nx / 2.0, a.1 - ny / 2.0], [dx, dy, nx, ny], color);
+    }
+
+    /// Move the quads from index `from` on.
+    pub fn shift(&mut self, from: usize, dx: f32, dy: f32) {
+        for q in &mut self.quads[from..] { q.origin = [q.origin[0] + dx, q.origin[1] + dy] }
+    }
+
+    /// Cut the upright quads from index `from` on to a rectangle.
+    pub fn clip(&mut self, from: usize, [x, y, w, h]: [f32; 4]) {
+        for q in &mut self.quads[from..] {
+            let mut cut = |axis: usize, lo: f32, hi: f32| {
+                let (at, len) = (q.origin[axis], q.axes[axis * 3]);
+                let (a, b) = (at.max(lo), (at + len).min(hi).max(at.max(lo)));
+                if len <= 0.0 || (a <= at && b >= at + len) { return }
+                q.uv[axis] += q.uv[axis + 2] * (a - at) / len;
+                q.uv[axis + 2] *= (b - a) / len;
+                (q.origin[axis], q.axes[axis * 3]) = (a, b - a);
+            };
+            cut(0, x, x + w);
+            cut(1, y, y + h);
+        }
+        let mut i = 0;
+        self.quads.retain(|q| { i += 1; i <= from || (q.axes[0] * q.axes[3] != 0.0) || q.axes[1] != 0.0 });
+    }
+
+    fn fill(&mut self, plain: &Sprite, origin: [f32; 2], axes: [f32; 4], color: [f32; 4]) {
+        let Some(k) = plain.tiles.first() else { return };
+        let [x, y, w, h] = k.px.map(|v| v as f32 / LAYER as f32);
+        self.quads.push(Quad { origin, axes, uv: [x + w / 2.0, y + h / 2.0, 0.0, 0.0], color, layer: k.layer });
+    }
 }
 
 pub struct Gpu {
-    surface: Surface<'static>,
+    instance: Instance,
+    /// None while the app is in the background and its window is gone.
+    surface: Option<Surface<'static>>,
     device: Device,
     queue: Queue,
     config: SurfaceConfiguration,
     pipeline: RenderPipeline,
     view: Buffer,
     bind: Option<BindGroup>,
+    tex: Option<Texture>,
     quads: Buffer,
     cap: usize,
     pub adapter: String,
@@ -123,7 +167,7 @@ impl Gpu {
         });
         let cap = 2048;
         let quads = Self::quad_buffer(&device, cap);
-        Ok(Gpu { surface, device, queue, config, pipeline, view, bind: None, quads, cap, adapter: format!("{} ({:?})", info.name, info.backend) })
+        Ok(Gpu { instance, surface: Some(surface), device, queue, config, pipeline, view, bind: None, tex: None, quads, cap, adapter: format!("{} ({:?})", info.name, info.backend) })
     }
 
     fn quad_buffer(d: &Device, cap: usize) -> Buffer {
@@ -137,35 +181,58 @@ impl Gpu {
         let max = self.device.limits().max_texture_dimension_2d;
         self.config.width = w.clamp(1, max);
         self.config.height = h.clamp(1, max);
-        self.surface.configure(&self.device, &self.config);
+        if let Some(s) = &self.surface { s.configure(&self.device, &self.config) }
     }
 
-    /// Swap in a new surface (Android destroys it whenever the app goes to the background).
-    pub fn set_surface(&mut self, surface: Surface<'static>, w: u32, h: u32) {
-        self.surface = surface;
+    /// Let go of the window (Android destroys it whenever the app goes to the background). Pictures are kept.
+    pub fn detach(&mut self) {
+        self.surface = None;
+        let _ = self.device.poll(PollType::wait_indefinitely());
+    }
+
+    /// Go on in a new window.
+    /// # Safety
+    /// The window behind `target` must stay valid until `detach` or until this is dropped.
+    pub unsafe fn attach(&mut self, target: SurfaceTargetUnsafe, w: u32, h: u32) -> bool {
+        self.surface = None;
+        let Ok(s) = (unsafe { self.instance.create_surface_unsafe(target) }) else { return false };
+        self.surface = Some(s);
         self.resize(w, h);
+        true
     }
 
-    /// Create the array texture and upload every baked sprite.
+    /// Upload the sprites added to the atlas since the last call. The texture grows when the atlas does.
     pub fn upload(&mut self, atlas: &mut Atlas) {
+        if atlas.pending.is_empty() { return }
         // WebGL needs at least two layers to treat a texture as an array
         let layers = atlas.layer_count().max(2);
-        let tex = self.device.create_texture(&TextureDescriptor {
-            label: Some("atlas"),
-            size: Extent3d { width: LAYER, height: LAYER, depth_or_array_layers: layers },
-            mip_level_count: 1, sample_count: 1, dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8Unorm,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        for (t, data) in atlas.pending.drain(..) {
+        let have = self.tex.as_ref().map_or(0, |t| t.depth_or_array_layers());
+        if layers > have { self.grow(layers, have) }
+        let tex = self.tex.as_ref().expect("just made");
+        for t in atlas.pending.drain(..) {
             self.queue.write_texture(
-                TexelCopyTextureInfo { texture: &tex, mip_level: 0, origin: Origin3d { x: t.px[0], y: t.px[1], z: t.layer }, aspect: TextureAspect::All },
-                &data,
+                TexelCopyTextureInfo { texture: tex, mip_level: 0, origin: Origin3d { x: t.px[0], y: t.px[1], z: t.layer }, aspect: TextureAspect::All },
+                &t.data,
                 TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.px[2] * 4), rows_per_image: None },
                 Extent3d { width: t.px[2], height: t.px[3], depth_or_array_layers: 1 },
             );
+        }
+    }
+
+    fn grow(&mut self, layers: u32, have: u32) {
+        let size = |n| Extent3d { width: LAYER, height: LAYER, depth_or_array_layers: n };
+        let tex = self.device.create_texture(&TextureDescriptor {
+            label: Some("atlas"), size: size(layers),
+            mip_level_count: 1, sample_count: 1, dimension: TextureDimension::D2,
+            format: TextureFormat::Rgba8Unorm,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        if let Some(old) = &self.tex {
+            let mut enc = self.device.create_command_encoder(&Default::default());
+            enc.copy_texture_to_texture(old.as_image_copy(), tex.as_image_copy(), size(have));
+            self.queue.submit([enc.finish()]);
         }
         let tv = tex.create_view(&TextureViewDescriptor { dimension: Some(TextureViewDimension::D2Array), ..Default::default() });
         let smp = self.device.create_sampler(&SamplerDescriptor { mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..Default::default() });
@@ -178,16 +245,21 @@ impl Gpu {
                 BindGroupEntry { binding: 2, resource: BindingResource::Sampler(&smp) },
             ],
         }));
+        self.tex = Some(tex);
     }
+
+    /// Give the texture memory back before starting over with an empty atlas.
+    pub fn forget(&mut self) { (self.tex, self.bind) = (None, None) }
 
     /// Wait for the next image to draw into. None if the surface is not showable right now.
     /// Kept apart from `render` so input can be read after the wait, and so the wait is not counted as CPU work.
     pub fn acquire(&mut self) -> Option<SurfaceTexture> {
-        match self.surface.get_current_texture() {
+        let surface = self.surface.as_ref()?;
+        match surface.get_current_texture() {
             CurrentSurfaceTexture::Success(t) | CurrentSurfaceTexture::Suboptimal(t) => Some(t),
             CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => None,
             _ => {
-                self.surface.configure(&self.device, &self.config);
+                surface.configure(&self.device, &self.config);
                 None
             }
         }
@@ -220,5 +292,22 @@ impl Gpu {
         }
         self.queue.submit([enc.finish()]);
         self.queue.present(st);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 잘린_그림은_남은_만큼의_무늬만_보인다() {
+        let q = Quad { origin: [0.0, 0.0], axes: [10.0, 0.0, 0.0, 20.0], uv: [0.0, 0.0, 1.0, 1.0], color: [1.0; 4], layer: 0 };
+        let mut f = Frame { quads: vec![q, q, Quad { origin: [50.0, 0.0], ..q }] };
+        f.clip(1, [5.0, 5.0, 100.0, 10.0]);
+        assert_eq!(f.quads[0].axes, q.axes, "앞에 그린 것은 그대로");
+        assert_eq!((f.quads[1].origin, f.quads[1].axes), ([5.0, 5.0], [5.0, 0.0, 0.0, 10.0]));
+        assert_eq!(f.quads[1].uv, [0.5, 0.25, 0.5, 0.5]);
+        f.clip(1, [0.0, 0.0, 20.0, 20.0]);
+        assert_eq!(f.quads.len(), 2, "밖에 있는 것은 사라진다");
     }
 }

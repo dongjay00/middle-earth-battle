@@ -381,7 +381,7 @@ pub static CHAPTERS: &[Chapter] = &[
             Line { who: "해설", text: "성문이 그론드에 부서졌다. 그때 멀리서 로한의 뿔나팔 소리가 들려왔다.", portrait: "" },
             Line { who: "마술사왕", text: "어리석은 자여, 살아 있는 인간은 나를 막을 수 없다.", portrait: "hero_witchking" },
             Line { who: "에오윈", text: "나는 살아 있는 사내가 아니다! 너는 한 여인을 보고 있다.", portrait: "eowyn" },
-            Line { who: "아라곤", text: "검은 함대에서 내려라, 사자(死者)들이여! 맹세를 이행하라!", portrait: "hero_aragorn" },
+            Line { who: "아라곤", text: "검은 함대에서 내려라, 죽은 자들이여! 맹세를 이행하라!", portrait: "hero_aragorn" },
         ],
         outro: &[
             Line { who: "해설", text: "고분구릉의 칼이 악령의 무릎을 찔렀고, 에오윈의 검이 왕관 아래 텅 빈 곳을 꿰뚫었다. 비명이 바람에 흩어졌다.", portrait: "" },

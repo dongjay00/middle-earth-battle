@@ -8,6 +8,6 @@ publish.workspace = true
 [dependencies]
 wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles", "webgpu", "webgl"] }
 bytemuck = { version = "1", features = ["derive"] }
-tiny-skia = "0.11.4"
+tiny-skia = { version = "0.11.4", features = ["png-format"] }
 ttf-parser = "0.25"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "webp"] }

@@ -6,4 +6,3 @@ dist/
 
 # Rust
 /target/
-crates/spike/web/pkg/

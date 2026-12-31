@@ -6,6 +6,7 @@
 pub mod atlas;
 pub mod gpu;
 pub mod raster;
+pub mod soft;
 
 pub use atlas::{Atlas, Sprite};
 pub use gpu::{Frame, Gpu, Quad, Tf};

@@ -145,8 +145,11 @@ fn 어려움_난이도도_1점대와_똑같은_수를_두고_덱_편집기의_�
             apply_in_place(&mut s, chosen);
         }
         assert!(s.over());
-        let pool: Vec<_> = pool_for(a.faction).iter().map(|c| c.def().id).collect();
-        assert_eq!(serde_json::json!(pool), g["pool"], "{}", a.id);
+        // 이름순이라, 2.0에서 이름을 바꾼 카드(한자가 글꼴에 없었다)는 자리가 다르다
+        const RENAMED: &str = "army_of_dead";
+        let pool: Vec<_> = pool_for(a.faction).iter().map(|c| c.def().id).filter(|c| *c != RENAMED).collect();
+        let old: Vec<_> = g["pool"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).filter(|c| *c != RENAMED).collect();
+        assert_eq!(pool, old, "{}", a.id);
         games += 1;
     }
     assert_eq!(games, 6);

@@ -1,6 +1,6 @@
 [package]
-name = "meb-spike"
-description = "Stage 1 of 2.0: a crowded battlefield on the new renderer, to compare with 1.x"
+name = "meb-shell"
+description = "Runs the game on a device: window or canvas, clock, pointer, sound"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -8,12 +8,18 @@ publish.workspace = true
 [lib]
 crate-type = ["rlib", "cdylib"]
 
+[[bin]]
+name = "middle-earth-battle"
+path = "src/main.rs"
+
 [dependencies]
+meb-app = { path = "../app" }
 meb-render = { path = "../render" }
 
-[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
 winit = "0.30.13"
 pollster = "0.4"
+rodio = { version = "0.23", default-features = false, features = ["playback", "wav"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
@@ -25,4 +31,7 @@ console_error_panic_hook = "0.1"
 jni-sys = "0.3"
 ndk = { version = "0.9", default-features = false, features = ["rwh_06"] }
 raw-window-handle = "0.6"
+pollster = "0.4"
+
+[target.'cfg(target_os = "ios")'.dependencies]
 pollster = "0.4"

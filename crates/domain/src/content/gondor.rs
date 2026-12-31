@@ -5,7 +5,7 @@ use super::prelude::*;
 pub static CARDS: &[CardDef] = &[
     unit("gondor_soldier", "곤도르 보병", 1, 1, 2, Gondor, Common).tribe(Man).keywords(&[Guard])
         .text("방패벽")
-        .flavor("백색 성수(聖樹)를 새긴 방패 아래 한 걸음도 물러서지 않는다."),
+        .flavor("백색 나무를 새긴 방패 아래 한 걸음도 물러서지 않는다."),
     unit("wall_archer", "성벽 궁수", 2, 2, 1, Gondor, Common).tribe(Man)
         .text("등장: 1의 피해를 줍니다.")
         .target(Enemy)
@@ -63,7 +63,7 @@ pub static CARDS: &[CardDef] = &[
         .text("아군 하수인 모두 +1/+1. 이번 턴에 소환된 아군도 공격할 수 있습니다.")
         .flavor("해 뜰 녘, 에오를의 아들들이 언덕을 쏟아져 내려왔다.")
         .on_play(|c| { c.aoe(Aoe::Light); for u in c.allies() { c.buff(u, 1, 1); c.wake(u) } }),
-    spell("army_of_dead", "사자(死者)의 군대", 7, Gondor, Epic)
+    spell("army_of_dead", "죽은 자들의 군대", 7, Gondor, Epic)
         .text("3/2 돌격 맹세를 어긴 자 셋을 소환합니다.")
         .flavor("\"맹세를 지켜라, 그리하면 너희를 놓아 주리라.\"")
         .on_play(|c| { c.aoe(Aoe::Shadow); c.summon_n("oathbreaker", 3); }),

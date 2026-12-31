@@ -1,0 +1,3 @@
+// Signing with your own Apple account: create Local.xcconfig (ignored by git) with
+//   DEVELOPMENT_TEAM = <team id>
+#include? "Local.xcconfig"
