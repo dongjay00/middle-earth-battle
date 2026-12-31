@@ -1129,7 +1129,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
 name = "meb-app"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "meb-domain",
  "meb-render",
@@ -1138,14 +1138,14 @@ dependencies = [
 
 [[package]]
 name = "meb-domain"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "meb-render"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "bytemuck",
  "image",
@@ -1156,7 +1156,7 @@ dependencies = [
 
 [[package]]
 name = "meb-shell"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "console_error_panic_hook",
  "ed25519-dalek",

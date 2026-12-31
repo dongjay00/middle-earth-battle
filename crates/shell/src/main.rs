@@ -31,10 +31,10 @@ mod desktop {
         event::{ElementState, MouseButton, MouseScrollDelta, TouchPhase, WindowEvent},
         event_loop::{ActiveEventLoop, EventLoop},
         keyboard::{KeyCode, NamedKey, PhysicalKey, Key as Typed},
-        window::{Fullscreen, Window, WindowId},
+        window::{CursorIcon, Fullscreen, Window, WindowId},
     };
 
-    struct Desktop { t0: Instant, win: Option<Arc<Window>>, host: Option<Host>, sound: Sound, updater: Updater, at: (f32, f32), start: String, bench: bool, warm: bool, update: bool,
+    struct Desktop { t0: Instant, win: Option<Arc<Window>>, host: Option<Host>, sound: Sound, updater: Updater, at: (f32, f32), hand: bool, start: String, bench: bool, warm: bool, update: bool,
         /// The deck name being typed.
         naming: Option<String>,
     }
@@ -42,7 +42,7 @@ mod desktop {
     pub fn run() {
         let args: Vec<String> = std::env::args().skip(1).collect();
         let mut app = Desktop {
-            t0: Instant::now(), win: None, host: None, sound: Sound::open(), updater: Updater::look(), at: (0.0, 0.0), warm: false, naming: None,
+            t0: Instant::now(), win: None, host: None, sound: Sound::open(), updater: Updater::look(), at: (0.0, 0.0), hand: false, warm: false, naming: None,
             update: args.iter().any(|a| a == "--update"),
             bench: args.iter().any(|a| a == "--bench"),
             start: args.into_iter().find(|a| !a.starts_with("--")).unwrap_or_default(),
@@ -50,7 +50,7 @@ mod desktop {
         EventLoop::new().expect("a display").run_app(&mut app).expect("the event loop runs");
     }
 
-    fn screen(s: PhysicalSize<u32>) -> Screen { Screen { w: s.width, h: s.height, left: 0.0, right: 0.0 } }
+    fn screen(s: PhysicalSize<u32>) -> Screen { Screen { w: s.width, h: s.height, left: 0.0, right: 0.0, desk: true } }
 
     impl ApplicationHandler for Desktop {
         fn resumed(&mut self, el: &ActiveEventLoop) {
@@ -76,7 +76,7 @@ mod desktop {
                 WindowEvent::CursorMoved { position: p, .. } => { self.at = (p.x as f32, p.y as f32); host.pointer(1, self.at.0, self.at.1, false) }
                 WindowEvent::CursorLeft { .. } => host.app.away(),
                 WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => host.pointer(if state == ElementState::Pressed { 0 } else { 2 }, x, y, false),
-                WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Right, .. } => host.pointer(3, x, y, false),
+                WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Right, .. } => host.pointer(4, x, y, false),
                 WindowEvent::Touch(t) => {
                     let kind = match t.phase { TouchPhase::Started => 0, TouchPhase::Moved => 1, TouchPhase::Ended => 2, TouchPhase::Cancelled => 3 };
                     host.pointer(kind, t.location.x as f32, t.location.y as f32, true)
@@ -106,6 +106,7 @@ mod desktop {
                 WindowEvent::RedrawRequested => {
                     let t0 = self.t0;
                     host.frame(|| t0.elapsed().as_secs_f64() * 1000.0);
+                    if host.app.hot() != self.hand { self.hand = !self.hand; win.set_cursor(if self.hand { CursorIcon::Pointer } else { CursorIcon::Default }) }
                     while let Some(n) = self.updater.poll() {
                         match n { 
                             News::Feed(f) => { host.app.news(&f); if self.update && let Some(r) = host.app.offer().filter(|r| r.installs) { self.updater.fetch(r.clone()) } }

@@ -48,7 +48,7 @@ pub unsafe extern "system" fn Java_com_dongjay_meb_Native_create(env: *mut JNIEn
         pollster::block_on(Gpu::new(instance, surface, w as u32, h as u32)).ok()
     });
     let Some(gpu) = gpu else { return 0 };
-    let screen = Screen { w: w as u32, h: h as u32, left, right };
+    let screen = Screen { w: w as u32, h: h as u32, left, right, desk: false };
     let host = Host::new(gpu, screen, &unsafe { text(env, saved) }, start(&unsafe { text(env, begin) }), seed as u32);
     Box::into_raw(Box::new(Native { host, t0: Instant::now(), window })) as jlong
 }
@@ -68,7 +68,7 @@ pub unsafe extern "system" fn Java_com_dongjay_meb_Native_attach(env: *mut JNIEn
     // SAFETY: as in `connect`
     if !unsafe { n.host.app.gpu().attach(target, w as u32, h as u32) } { return 0 }
     n.window = window;
-    n.host.app.resize(Screen { w: w as u32, h: h as u32, left, right });
+    n.host.app.resize(Screen { w: w as u32, h: h as u32, left, right, desk: false });
     1
 }
 

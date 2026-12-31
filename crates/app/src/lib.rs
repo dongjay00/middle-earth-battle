@@ -16,7 +16,7 @@ pub mod update;
 pub mod words;
 
 use battle::{Battle, Key};
-use layout::{H, Layout};
+use layout::{DESK, H, Layout};
 use menu::{Fight, Menus, Place};
 use meb_domain::story::Chapter;
 use meb_render::{Frame, Gpu};
@@ -31,10 +31,17 @@ pub enum Start { Menu, Page(Place), Tutorial, Chapter(String) }
 
 /// The surface: physical pixels, and how much of the left and right edge is not usable.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Screen { pub w: u32, pub h: u32, pub left: f32, pub right: f32 }
+pub struct Screen {
+    pub w: u32, pub h: u32, pub left: f32, pub right: f32,
+    /// Played with a mouse on a monitor rather than with a finger.
+    pub desk: bool,
+}
 impl Screen {
-    pub fn px(&self) -> f32 { self.h.max(1) as f32 / H }
-    fn layout(&self) -> Layout { let p = self.px(); Layout::new((self.w as f32 / p).max(480.0), self.left / p, self.right / p) }
+    /// Physical pixels per unit.
+    pub fn px(&self) -> f32 { let p = self.h.max(1) as f32 / H; if self.desk { p.min(self.w.max(1) as f32 / DESK) } else { p } }
+    /// Units left free above and below; only a window that is tall for its width has any.
+    pub fn top(&self) -> f32 { if self.desk { ((self.h as f32 / self.px() - H) / 2.0).max(0.0) } else { 0.0 } }
+    pub fn layout(&self) -> Layout { let p = self.px(); if self.desk { return Layout::desk((self.w as f32 / p).max(DESK)) } Layout::new((self.w as f32 / p).max(480.0), self.left / p, self.right / p) }
 }
 
 /// A battle being played, with the pictures still to be baked before it can be shown.
@@ -129,7 +136,11 @@ impl App {
             None => self.menus.page.draw(&mut c),
         }
         self.gpu.upload(&mut self.sprites.atlas);
-        self.gpu.render(target, &self.frame, (w, H));
+        let top = self.screen.top();
+        if top > 0.0 {
+            self.frame.shift(0, 0.0, top);
+            self.gpu.render(target, &self.frame, (w, H + 2.0 * top));
+        } else { self.gpu.render(target, &self.frame, (w, H)) }
     }
 
     fn update(&mut self, dt: f32) {
@@ -157,16 +168,17 @@ impl App {
         }
     }
 
-    fn at(&self, x: f32, y: f32) -> (f32, f32) { let p = self.screen.px(); (x / p, y / p) }
+    fn at(&self, x: f32, y: f32) -> (f32, f32) { let p = self.screen.px(); (x / p, y / p - self.screen.top()) }
     fn battle(&mut self) -> Option<&mut Battle> { self.game.as_mut().filter(|m| m.todo.is_empty()).map(|m| &mut m.battle) }
     /// Pointer positions are physical pixels.
     pub fn press(&mut self, x: f32, y: f32, touch: bool) {
         let (x, y) = self.at(x, y);
-        if self.game.is_none() { self.menus.press(x, y) } else if let Some(b) = self.battle() { b.press(x, y, touch) }
+        if self.game.is_none() { self.menus.touch = touch; self.menus.hover((!touch).then_some((x, y))); self.menus.press(x, y) } else if let Some(b) = self.battle() { b.press(x, y, touch) }
     }
-    pub fn moved(&mut self, x: f32, y: f32) {
+    pub fn moved(&mut self, x: f32, y: f32, touch: bool) {
         let (x, y) = self.at(x, y);
-        if self.game.is_none() { self.menus.moved(x, y) } else if let Some(b) = self.battle() { b.moved(x, y) }
+        self.menus.hover((!touch).then_some((x, y)));
+        if self.game.is_none() { self.menus.moved(x, y) } else if let Some(b) = self.battle() { if !touch { b.by_mouse() } b.moved(x, y) }
     }
     pub fn release(&mut self, x: f32, y: f32) {
         let (x, y) = self.at(x, y);
@@ -176,7 +188,14 @@ impl App {
     pub fn wheel(&mut self, x: f32, y: f32, d: f32) { if self.game.is_none() { let ((x, y), d) = (self.at(x, y), d / self.screen.px()); self.menus.wheel(x, y, d) } }
     /// The system took the touch away.
     pub fn cancel(&mut self) { self.menus.cancel(); if let Some(b) = self.battle() { b.cancel(); b.pointer = None } }
-    pub fn away(&mut self) { if let Some(b) = self.battle() { b.away() } }
+    /// The other mouse button: look closer, or call off what was begun.
+    pub fn secondary(&mut self, x: f32, y: f32) {
+        let (x, y) = self.at(x, y);
+        if self.game.is_none() { self.menus.secondary(x, y) } else if let Some(b) = self.battle() { b.cancel() }
+    }
+    /// Would a click where the mouse is do something?
+    pub fn hot(&self) -> bool { match &self.game { Some(m) => m.todo.is_empty() && m.battle.hot(), None => self.menus.hot() } }
+    pub fn away(&mut self) { self.menus.hover(None); if let Some(b) = self.battle() { b.away() } }
     pub fn key(&mut self, k: Key) {
         if self.game.is_none() { if k == Key::Escape { self.menus.back() } } else if let Some(b) = self.battle() { b.key(k) }
     }

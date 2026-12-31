@@ -2,7 +2,7 @@
 //!
 //! Sprites are drawn in the art's own units (a card is 150 × 210, a unit 112 × 140) with the origin in their middle.
 use crate::assets::{self, fonts};
-use crate::layout::{H, Layout, size};
+use crate::layout::{H, Layout};
 use crate::words::{self, slug};
 use meb_domain::{CardDef, CardId, CardKind, Faction, HeroId};
 use meb_render::raster::{Bake, Text, circle, decode, rgba, round_rect, svg, union, tiny::{Path, Pixmap}};
@@ -19,7 +19,9 @@ const NAME: u32 = 0xf6e8c2ff;
 pub enum Shape { Arch, Shield, Hero, Power, Place, Card, End }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Skin { Parchment, Dark, Plate, Brown, Gold, Tab, Leather, Groove, Raised, Paper, Slip, Enamel(Faction) }
+pub enum Skin { Parchment, Dark, Plate, Brown, Gold, Tab, Leather, Groove, Raised, Paper, Slip, Enamel(Faction),
+    // for a mouse: 1.x's flat buttons on parchment and on the dark, what is chosen in a row of them, a button of the title page (under the mouse)
+    Ghost, Night, Strip, Chosen, Door(bool), Brass, Pane }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Face { Plain, Bold, Number }
@@ -59,7 +61,7 @@ impl Label {
 }
 
 /// The body of the coach's note, for a note `w` wide.
-pub fn coach_text(text: &str, w: f32) -> Text<'_> { Text::new(text, 0.0, 0.0, w - 22.0, 10.5, 0).line_height(1.38).strong(&fonts().bold, 0) }
+pub fn coach_text(text: &str, w: f32, k: f32) -> Text<'_> { Text::new(text, 0.0, 0.0, w - 22.0 * k, 10.5 * k, 0).line_height(1.38).strong(&fonts().bold, 0) }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Key {
@@ -199,6 +201,8 @@ impl Sprites {
         }
         if todo.is_empty() { DECODED.lock().unwrap().clear() }
     }
+    /// The layout the pictures are made for.
+    pub fn layout(&self) -> &Layout { &self.l }
     pub fn keys(&self) -> impl Iterator<Item = &Key> { self.map.keys() }
     pub fn len(&self) -> usize { self.map.len() }
     pub fn is_empty(&self) -> bool { self.map.is_empty() }
@@ -260,8 +264,8 @@ fn outline(s: Shape) -> (Path, f32, f32) {
         Shape::End => (round_rect(0.0, 0.0, 96.0, 40.0, 20.0), 96.0, 40.0),
     }
 }
-fn scale_of(s: Shape) -> f32 {
-    match s { Shape::Arch | Shape::Shield => size::UNIT, Shape::Hero => size::HERO, Shape::Power => size::POWER, Shape::Place => size::PLACE, Shape::Card => 0.7, Shape::End => 1.0 }
+fn scale_of(s: Shape, l: &Layout) -> f32 {
+    match s { Shape::Arch | Shape::Shield => l.s.unit, Shape::Hero => l.s.hero, Shape::Power => l.s.power, Shape::Place => l.s.place, Shape::Card => 0.7, Shape::End => 1.0 }
 }
 
 /// Move the origin to the middle of a w × h box.
@@ -279,8 +283,9 @@ fn silhouette(p: &Pixmap, [r, g, b]: [u32; 3]) -> Pixmap {
 }
 
 /// Cards take most of the memory, so their size is chosen to fill an atlas layer: twelve at 2.9, six at 3.9.
-fn card_density(px: f32) -> f32 {
-    match px * size::FOCUS { d if d < 2.9 => d.max(2.0), d if d < 3.2 => 2.9, d => d.min(3.9) }
+fn card_density(px: f32, l: &Layout) -> f32 {
+    if l.desk { return (px * l.s.cast).clamp(1.2, 3.2) }
+    match px * l.s.focus { d if d < 2.9 => d.max(2.0), d if d < 3.2 => 2.9, d => d.min(3.9) }
 }
 
 fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
@@ -296,19 +301,19 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
             b
         }
         Key::Mat(factions) => mat(factions, px, l),
-        Key::Card(id) => card(id.def(), card_density(px)),
+        Key::Card(id) => card(id.def(), card_density(px, l)),
         Key::Token(id, guard) => {
             let c = id.def();
-            let mut b = padded(112.0, 140.0, px * size::UNIT * 1.1);
+            let mut b = padded(112.0, 140.0, px * l.s.unit * 1.1);
             hero_or_card_art(&mut b, c.art, [0.0, 0.0, 112.0, 140.0], 0.3, &outline(if *guard { Shape::Shield } else { Shape::Arch }).0);
             frame(&mut b, &token_file(c, *guard), 112.0, 140.0);
             centred(b, 112.0, 140.0)
         }
         Key::Hero(id, me) => {
             let h = id.def();
-            let mut b = padded(170.0, 170.0, px * size::HERO * 1.05);
+            let mut b = padded(170.0, 170.0, px * l.s.hero * 1.05);
             hero_or_card_art(&mut b, h.art, [17.0, 17.0, 136.0, 136.0], 0.25, &circle(85.0, 85.0, 68.0));
-            let mut inner = padded(170.0, 170.0, px * size::HERO * 1.05);
+            let mut inner = padded(170.0, 170.0, px * l.s.hero * 1.05);
             inner.stroke(&circle(85.0, 85.0, 74.0), rgba(0x00000099), 14.0).blur(5.5).clip(&circle(85.0, 85.0, 68.0));
             b.over(&inner);
             // the exported frame has a drop shadow that is cut off square; keep the medallion, the ribbon and the badge
@@ -320,7 +325,7 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
         }
         Key::Power(id, used) => {
             let h = id.def();
-            let mut b = Bake::new(-PAD - 6.0, -PAD - 6.0, 114.0, 116.0, px * size::POWER * 1.2);
+            let mut b = Bake::new(-PAD - 6.0, -PAD - 6.0, 114.0, 116.0, px * l.s.power * 1.2);
             let stops: [(f32, u32); 2] = if *used { [(0.0, 0x4a4038ff), (1.0, 0x141008ff)] } else { [(0.0, 0x6b4a22ff), (1.0, 0x1a0e04ff)] };
             b.fill_radial(&circle(39.0, 39.0, 31.0), (33.0, 30.0), 40.0, &stops);
             if *used { b.text(&f.bold, &Text::new("사용함", 39.0, 39.0, 60.0, 11.0, 0xb8a888ff)); }
@@ -334,28 +339,28 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
             centred(b, 78.0, 78.0)
         }
         Key::Place(id) => {
-            let mut b = padded(96.0, 116.0, px * size::PLACE * 1.3);
+            let mut b = padded(96.0, 116.0, px * l.s.place * 1.3);
             hero_or_card_art(&mut b, id.def().art, [0.0, 0.0, 96.0, 116.0], 0.3, &outline(Shape::Place).0);
             frame(&mut b, &files(k)[1], 96.0, 116.0);
             centred(b, 96.0, 116.0)
         }
-        Key::Back => { let mut b = padded(150.0, 210.0, px * size::DEAL); frame(&mut b, "ui/card_back.webp", 150.0, 210.0); centred(b, 150.0, 210.0) }
+        Key::Back => { let mut b = padded(150.0, 210.0, px * l.s.deal); frame(&mut b, "ui/card_back.webp", 150.0, 210.0); centred(b, 150.0, 210.0) }
         Key::Shade(s) => {
             let (p, w, h) = outline(*s);
-            let mut b = Bake::new(-26.0, -26.0, w + 52.0, h + 52.0, px * scale_of(*s) * 0.5);
+            let mut b = Bake::new(-26.0, -26.0, w + 52.0, h + 52.0, px * scale_of(*s, l) * 0.5);
             b.fill(&p, rgba(0x000000c0)).blur(5.0);
             b.rect[1] += 7.0;
             centred(b, w, h)
         }
         Key::Glow(s) => {
             let (p, w, h) = outline(*s);
-            let mut b = Bake::new(-26.0, -26.0, w + 52.0, h + 52.0, px * scale_of(*s) * 0.5);
+            let mut b = Bake::new(-26.0, -26.0, w + 52.0, h + 52.0, px * scale_of(*s, l) * 0.5);
             b.stroke(&p, rgba(0xffffffee), 10.0).blur(5.0);
             centred(b, w, h)
         }
         Key::Fill(s) => {
             let (p, w, h) = outline(*s);
-            let mut b = Bake::new(-4.0, -4.0, w + 8.0, h + 8.0, px * scale_of(*s));
+            let mut b = Bake::new(-4.0, -4.0, w + 8.0, h + 8.0, px * scale_of(*s, l));
             b.fill(&p, rgba(0xffffffff));
             centred(b, w, h)
         }
@@ -368,16 +373,21 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
             b
         }
         Key::HopeBar(mine) => {
-            let (step, r) = if *mine { (19.0, 19.0) } else { (16.0, 16.0) };
-            let w = step * 10.0 + 16.0;
-            let mut b = Bake::new(-10.0, -26.0, w + 48.0, 54.0, px);
-            b.fill(&round_rect(28.0, -10.0, w, 24.0, 12.0), rgba(0x000000aa)).blur(2.0);
-            let bar = round_rect(28.0, -12.0, w, 24.0, 12.0);
-            b.fill_gradient(&bar, (0.0, -12.0), (0.0, 12.0), &[(0.0, 0x050301aa), (0.5, 0x1a0e05ee), (1.0, 0x2a1808ee)]);
-            b.stroke_gradient(&bar, 1.4, (0.0, -12.0), (0.0, 12.0), &GOLD);
-            let c = circle(14.0, 0.0, r);
-            b.fill_gradient(&c, (0.0, -18.0), (0.0, 18.0), &[(0.0, 0x5aa0e0ff), (1.0, 0x163c6eff)]);
-            b.stroke_gradient(&circle(14.0, 0.0, r + 1.0), 3.0, (0.0, -20.0), (0.0, 20.0), &GOLD);
+            // around the point the layout calls its place
+            let p = if *mine { 0 } else { 1 };
+            let (x, y) = l.hope[p];
+            let (([tx, ty, w, h], r), (cx, cy)) = (l.hope_tray(p), l.hope_medal(p));
+            let (tx, ty, cx, cy) = (tx - x, ty - y, cx - x, cy - y);
+            let [bx, by, bw, bh] = l.hope_box(p);
+            let mut b = Bake::new(bx - x - 6.0, by - y - 6.0, bw + 20.0, bh + 14.0, px);
+            b.fill(&round_rect(tx, ty + 2.0, w, h, h / 2.0), rgba(0x000000aa)).blur(2.0);
+            let bar = round_rect(tx, ty, w, h, h / 2.0);
+            b.fill_gradient(&bar, (0.0, ty), (0.0, ty + h), &[(0.0, 0x050301aa), (0.5, 0x1a0e05ee), (1.0, 0x2a1808ee)]);
+            b.stroke_gradient(&bar, if l.desk { 1.1 } else { 1.4 }, (0.0, ty), (0.0, ty + h), &GOLD);
+            let c = circle(cx, cy, r);
+            let lit = if l.desk { r } else { 18.0 };
+            b.fill_gradient(&c, (0.0, -lit), (0.0, lit), &[(0.0, 0x5aa0e0ff), (1.0, 0x163c6eff)]);
+            b.stroke_gradient(&circle(cx, cy, r + 1.0), if l.desk { 2.2 } else { 3.0 }, (0.0, -lit - 2.0), (0.0, lit + 2.0), &GOLD);
             b
         }
         Key::End(mine) => {
@@ -395,13 +405,13 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
             centred(b, 96.0, 40.0)
         }
         Key::Armor => {
-            let mut b = Bake::new(-18.0, -20.0, 36.0, 42.0, px * size::HERO * 1.3);
+            let mut b = Bake::new(-18.0, -20.0, 36.0, 42.0, px * l.s.hero * 1.3);
             let p = svg("M0 -16L14 -10V0C14 9 8 14 0 18C-8 14 -14 9 -14 0V-10Z");
             b.fill(&p, rgba(0xb4b8beff)).stroke(&p, rgba(0x1a1008ff), 1.0).fill(&svg("M0 -11L9 -7V0C9 6 5 10 0 13C-5 10 -9 6 -9 0V-7Z"), rgba(0x5a5e66ff));
             b
         }
         Key::Corruption(n) => {
-            let mut b = Bake::new(-92.0, -92.0, 184.0, 184.0, px * size::HERO);
+            let mut b = Bake::new(-92.0, -92.0, 184.0, 184.0, px * l.s.hero);
             let steps = 64 * (*n).min(10) as usize / 10;
             let d: String = (0..=steps).map(|i| {
                 let a = i as f32 / 64.0 * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
@@ -446,7 +456,7 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
             b.text(&f.number, &Text::new(&c.to_string(), 0.0, 0.0, 9.0, 1.0, 0xffffffff).stroke(0x000000ff, 0.2));
             b
         }
-        Key::Small(id) => card(id.def(), (px * 0.68).clamp(1.2, 2.0)),
+        Key::Small(id) => card(id.def(), if l.desk { (px * 0.5).clamp(0.8, 2.4) } else { (px * 0.68).clamp(1.2, 2.0) }),
         Key::Art(art, w, h, r) => {
             let (w, h) = (*w as f32, *h as f32);
             // backgrounds are softened by what lies over them; they need not be sharp
@@ -462,7 +472,7 @@ fn bake(k: &Key, px: f32, l: &Layout) -> Bake {
         }
         Key::Emblem(_) => { let mut b = Bake::new(-62.0, -62.0, 124.0, 124.0, px * 0.35); b.image(&silhouette(&image(&files(k)[0]), [255; 3]), -62.0, -62.0, 124.0, 124.0, 1.0, None); b }
         Key::Sheet => sheet(px, l),
-        Key::Banner(id, i, on) => banner(id.def(), &meb_domain::deck::DECKS[*i as usize], *on, px),
+        Key::Banner(id, i, on) => { let d = &meb_domain::deck::DECKS[*i as usize]; if l.desk { slim_banner(id.def(), d, *on, px) } else { banner(id.def(), d, *on, px) } }
         Key::Seal(kind) => {
             let mut b = Bake::new(-20.0, -20.0, 40.0, 42.0, px * 1.18);
             let c = circle(0.0, 0.0, 15.0);
@@ -559,6 +569,7 @@ fn corners(b: &mut Bake, [x, y, w, h]: [f32; 4], s: f32) {
 
 /// The page of the menus: parchment with darkened edges and gilt corners, on the oak table.
 fn sheet(px: f32, l: &Layout) -> Bake {
+    if l.desk { return page(px, l) }
     let mut b = bake(&Key::Table, px, l);
     // the table alone is baked coarser than the lines on the parchment need
     let mut o = Bake::new(0.0, 0.0, l.w, H, (2040.0 / l.w).min(px));
@@ -575,6 +586,44 @@ fn sheet(px: f32, l: &Layout) -> Bake {
     b.fill_gradient(&p, (x, 0.0), (x + w, 0.0), &[(0.0, 0x4a2a0c55), (0.06, 0x4a2a0c00), (0.94, 0x4a2a0c00), (1.0, 0x4a2a0c55)]);
     b.stroke(&p, rgba(0x2a1606ff), 2.0).stroke(&round_rect(x + 5.0, y + 5.0, w - 10.0, h - 10.0, 4.0), rgba(0x8a5a1c66), 1.0);
     corners(&mut b, [x + 3.0, y + 3.0, w - 6.0, h - 6.0], 0.9);
+    b
+}
+
+/// For the desk layout: parchment from edge to edge.
+fn page(px: f32, l: &Layout) -> Bake {
+    let mut b = Bake::new(0.0, 0.0, l.w, H, (2040.0 / l.w).min(px));
+    let t = image("tex/mat.jpg");
+    let s = (l.w / t.width() as f32).max(H / t.height() as f32);
+    let (w, h) = (t.width() as f32 * s, t.height() as f32 * s);
+    b.image(&t, (l.w - w) / 2.0, (H - h) / 2.0, w, h, 1.0, None);
+    b
+}
+
+/// Dark enamel of 1.x's banners.
+fn dusk(f: Faction) -> (u32, u32) {
+    match f {
+        Faction::Gondor => (0x1f2b3bff, 0x0d131cff), Faction::Elves => (0x22351bff, 0x0d170aff), Faction::Mordor => (0x3a0c0aff, 0x140302ff),
+        Faction::Isengard => (0x2c2d30ff, 0x101113ff), Faction::Dwarves => (0x1f2f3aff, 0x0b1218ff), _ => (0x2c3a18ff, 0x10170aff),
+    }
+}
+/// The banner of the desk layout, which shows six of them side by side.
+fn slim_banner(h: &meb_domain::HeroDef, d: &meb_domain::deck::DeckDef, on: bool, px: f32) -> Bake {
+    let (f, (w, high, art), (a, z)) = (fonts(), (crate::ui::BANNER.0, crate::ui::BANNER.1, 75.0), dusk(d.faction));
+    let (mid, low) = (w / 2.0, high * 0.92);
+    let mut b = Bake::new(-14.0, -12.0, w + 28.0, high + 32.0, px);
+    let shape = svg(&format!("M0 0H{w}V{low}L{mid} {high}L0 {low}Z"));
+    if on { b.stroke(&shape, rgba(0xd4a94aff), 9.0).blur(4.5); }
+    b.fill(&svg(&format!("M0 7H{w}V{}L{mid} {}L0 {}Z", low + 7.0, high + 7.0, low + 7.0)), rgba(0x00000099)).blur(4.0);
+    b.fill_gradient(&shape, (0.0, 0.0), (0.0, high), &[(0.0, a), (1.0, z)]);
+    b.art(&image(&art_file(h.art)), [0.0, 0.0, w, art], (0.5, 0.25), assets::is_mono(h.art), &round_rect(0.0, 0.0, w, art, 0.1));
+    b.fill_gradient(&round_rect(0.0, 0.0, w, art + 0.4, 0.1), (0.0, 0.0), (0.0, art), &[(0.0, 0), (0.5, 0), (1.0, 0x000000bb)]);
+    b.image(&silhouette(&image(&format!("ui/emblem_{}.webp", slug(d.faction))), [243, 217, 139]), mid - 13.0, art - 18.0, 26.0, 26.0, 1.0, None);
+    b.text(&f.bold, &Text::new(d.name, mid, 88.0, w, 9.8, 0xf3d98bff).spacing(0.9));
+    b.text(&f.text, &Text::new(words::faction(d.faction), mid, 99.0, w, 6.7, 0xc9b48aff));
+    b.fill(&round_rect(mid - 33.0, 106.0, 66.0, 11.5, 5.7), rgba(0x00000033)).stroke(&round_rect(mid - 33.0, 106.0, 66.0, 11.5, 5.7), rgba(0xc9a24a66), 0.5);
+    b.text(&f.text, &Text::new(d.style, mid, 111.8, w, 5.5, 0xe6d3a8ff));
+    b.text(&f.text, &Text::new(d.blurb, mid, 121.0, w - 13.0, 5.9, 0xe6d3a8ff).line_height(1.5).top());
+    b.stroke(&shape, rgba(0x2a1606ff), 2.4).stroke(&shape, rgba(if on { 0xffd76aff } else { 0x6b4612ff }), 1.1);
     b
 }
 
@@ -603,7 +652,8 @@ fn panel(skin: Skin, w: f32, h: f32, px: f32) -> Bake {
     let mut b = Bake::new(-14.0, -10.0, w + 28.0, h + 34.0, px);
     let r = if skin == Skin::Parchment { 4.0 } else { 5.0 };
     let (drop, soft, shade) = match skin {
-        Skin::Groove | Skin::Slip | Skin::Paper => (0.0, 0.0, 0),
+        Skin::Groove | Skin::Slip | Skin::Paper | Skin::Ghost | Skin::Night | Skin::Strip | Skin::Chosen | Skin::Pane => (0.0, 0.0, 0),
+        Skin::Brass => (2.0, 2.0, 0x00000088),
         Skin::Raised => (1.0, 1.2, 0x000000aa),
         Skin::Tab => (2.0, 1.5, 0x00000066),
         Skin::Brown | Skin::Gold => (2.5, 1.5, 0x000000cc),
@@ -645,6 +695,19 @@ fn panel(skin: Skin, w: f32, h: f32, px: f32) -> Bake {
             b.fill(&round_rect(-1.2, -1.2, w + 2.4, h + 2.4, r + 1.0), rgba(0x2a1606ff)).fill_gradient(&p, (0.0, 0.0), (0.0, h), &[(0.0, a), (1.0, z)]);
             b.stroke(&round_rect(0.7, 0.7, w - 1.4, h - 1.4, 4.3), rgba(0xb8862eff), 1.4);
         }
+        Skin::Ghost => { b.fill(&round_rect(0.0, 0.0, w, h, 1.6), rgba(0x0000000d)).stroke(&round_rect(0.3, 0.3, w - 0.6, h - 0.6, 1.4), rgba(0x6b4612ee), 0.55); }
+        Skin::Pane => { b.fill(&round_rect(0.0, 0.0, w, h, 2.6), rgba(0x0000000d)).stroke(&round_rect(0.3, 0.3, w - 0.6, h - 0.6, 2.4), rgba(0x6b461277), 0.5); }
+        Skin::Night => { b.fill(&round_rect(0.0, 0.0, w, h, 1.4), rgba(0x00000088)).stroke(&round_rect(0.3, 0.3, w - 0.6, h - 0.6, 1.2), rgba(0xd4a94a77), 0.55); }
+        Skin::Chosen => { b.fill_gradient(&round_rect(0.0, 0.0, w, h, 1.0), (0.0, 0.0), (0.0, h), &[(0.0, 0x4a2f10ff), (1.0, 0x2a1a08ff)]); }
+        Skin::Strip => { b.fill_gradient(&round_rect(0.0, 0.0, w, h, 1.4), (0.0, 0.0), (w, 0.0), &[(0.0, 0x2a1a08ff), (1.0, 0x4a2f10ff)]); }
+        Skin::Brass => { b.fill(&round_rect(-0.4, 0.0, w + 0.8, h + 1.3, 2.0), rgba(0x5a3a0dff)).fill_gradient(&round_rect(0.0, 0.0, w, h, 1.8), (0.0, 0.0), (0.0, h), &[(0.0, 0xf8e3a4ff), (0.55, 0xd8ae52ff), (1.0, 0xb8862eff)]).stroke(&round_rect(0.4, 0.4, w - 0.8, h - 0.8, 1.5), rgba(0x6b4612ff), 0.8).fill(&round_rect(1.2, 1.0, w - 2.4, 0.5, 0.1), rgba(0xffffff77)); }
+        Skin::Door(hot) => {
+            let (a, z, edge) = if hot { (0x4a2f10f4, 0x1d1206f0, 0xfff3c4ee) } else { (0x2a1a0af0, 0x140c05e8, 0xc9a24a99) };
+            let p = round_rect(0.0, 0.0, w, h, 1.8);
+            b.fill_gradient(&p, (0.0, 0.0), (0.0, h), &[(0.0, a), (1.0, z)]).stroke(&round_rect(0.3, 0.3, w - 0.6, h - 0.6, 1.6), rgba(edge), 0.6);
+            b.stroke(&round_rect(2.0, 2.0, w - 4.0, h - 4.0, 0.8), rgba(if hot { 0xc9a24a88 } else { 0xc9a24a44 }), 0.5);
+            for x in [7.0, w - 7.0] { let m = h / 2.0; b.fill(&svg(&format!("M{x} {}L{} {}L{} {m}L{} {}L{x} {}L{} {}L{} {m}L{} {}Z", m - 2.4, x + 0.6, m - 0.6, x + 2.4, x + 0.6, m + 0.6, m + 2.4, x - 0.6, m + 0.6, x - 2.4, x - 0.6, m - 0.6)), rgba(0xc9a24a99)); }
+        }
         Skin::Brown => { b.fill_gradient(&p, (0.0, 0.0), (0.0, h), &[(0.0, 0xa87432ff), (1.0, 0x754815ff)]).stroke(&round_rect(0.5, 0.5, w - 1.0, h - 1.0, 4.5), rgba(0x2a1606ff), 1.0); }
     }
     b
@@ -685,6 +748,21 @@ mod tests {
     }
 
     #[test]
+    fn 피시_화면의_그림도_메모리를_지나치게_쓰지_않는다() {
+        use crate::battle::{Battle, Config};
+        use meb_domain::{Setup, ai::Difficulty, deck::DECKS};
+        // 1080p, 1440p, 4K
+        for (px, layers) in [(2.7, 7), (3.6, 12), (5.4, 20)] {
+            let l = Layout::desk(711.2);
+            let b = Battle::new(Config::new(Setup::new([DECKS[1].hero(), DECKS[2].hero()], [DECKS[1].cards(), DECKS[2].cards()], 1), Difficulty::Normal), l.clone());
+            let mut s = Sprites::new(px, l);
+            let mut todo = b.pictures();
+            while !todo.is_empty() { s.prepare_by(8, &mut todo); s.atlas.pending.clear() }
+            assert!(s.atlas.layer_count() <= layers, "{px}: {} × 16MB", s.atlas.layer_count());
+        }
+    }
+
+    #[test]
     fn 도감을_끝까지_보아도_메모리를_지나치게_쓰지_않는다() {
         let mut s = Sprites::new(3.6, Layout::new(866.0, 0.0, 0.0));
         let mut todo: Vec<Key> = CardId::all().filter(|c| c.def().collectible()).map(Key::Small).collect();
@@ -706,7 +784,7 @@ mod tests {
     #[test]
     fn 화면에_쓰는_모든_글자가_글꼴에_있다() {
         let source = concat!(include_str!("battle/mod.rs"), include_str!("battle/input.rs"), include_str!("battle/view.rs"), include_str!("words.rs"), include_str!("lib.rs"),
-            include_str!("menu/mod.rs"), include_str!("menu/versus.rs"), include_str!("menu/decks.rs"), include_str!("menu/story.rs"), include_str!("save.rs"));
+            include_str!("menu/mod.rs"), include_str!("menu/versus.rs"), include_str!("menu/decks.rs"), include_str!("menu/story.rs"), include_str!("menu/desk.rs"), include_str!("save.rs"));
         let mut text: String = source.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
         for c in CardId::all() { let c = c.def(); text += &[c.name, c.title, c.text, c.flavor].concat() }
         for h in HeroId::all() { let h = h.def(); text += &[h.name, h.title, h.power.name, h.power.text].concat() }

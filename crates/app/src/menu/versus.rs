@@ -6,10 +6,10 @@ use meb_domain::deck::DECKS;
 
 const BANNER: (f32, f32) = (138.0, 238.0);
 
-fn level(d: Difficulty) -> &'static str { match d { Difficulty::Easy => "쉬움", Difficulty::Normal => "보통", Difficulty::Hard => "어려움" } }
+pub(super) fn level(d: Difficulty) -> &'static str { match d { Difficulty::Easy => "쉬움", Difficulty::Normal => "보통", Difficulty::Hard => "어려움" } }
 
 impl Menus {
-    fn own_cards(&self) -> Vec<CardId> {
+    pub(super) fn own_cards(&self) -> Vec<CardId> {
         let own = self.versus.deck.as_ref().and_then(|id| self.data.decks.iter().find(|d| d.id == *id && d.ready()));
         own.map_or_else(|| DECKS[self.versus.mine].cards(), |d| d.cards.clone())
     }

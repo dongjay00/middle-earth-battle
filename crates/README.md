@@ -20,11 +20,19 @@ cargo run --release -p meb-domain --example bench     # AI와 규칙의 속도
 
 ## 화면 (`app`)
 
-`tests/battle.rs`와 `tests/menus.rs`가 화면의 명세입니다. 손가락과 시간만으로 다루고 보이는 것을 확인합니다.
+`tests/battle.rs`와 `tests/menus.rs`가 화면의 명세입니다. 손가락, 마우스, 시간만으로 다루고 보이는 것을 확인합니다.
+
+배치는 두 가지입니다(`src/layout.rs`).
+
+- **PC**(`Layout::desk`): 1.x 웹 화면의 배치. 데스크톱 앱과, 마우스를 쓰는 브라우저
+- **모바일**(`Layout::new`): 손가락에 맞춘 배치. 안드로이드·iOS 앱과 모바일 브라우저
+
+브라우저는 `(hover: hover) and (pointer: fine)`으로 구분하고, `?ui=pc`나 `?ui=mobile`로 직접 고를 수 있습니다.
 
 ```bash
 cargo test --profile fast -p meb-app
 cargo run --profile fast -p meb-app --example shots -- target/shots   # GPU 없이 모든 화면을 PNG로
+cargo run --profile fast -p meb-app --example shots -- target/pc 1440 810 pc   # PC 배치로
 cargo run --profile fast -p meb-app --example late                    # 대전 중에 새로 굽는 그림과 걸리는 시간
 ```
 

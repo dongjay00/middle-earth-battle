@@ -36,9 +36,9 @@ impl Host {
         self.pace.push(now, clock());
         self.out.extend(self.app.take_out());
     }
-    /// 0 down, 1 move, 2 up, 3 taken away by the system.
+    /// 0 down, 1 move, 2 up, 3 taken away by the system, 4 the other mouse button.
     pub fn pointer(&mut self, kind: u32, x: f32, y: f32, touch: bool) {
-        match kind { 0 => self.app.press(x, y, touch), 1 => self.app.moved(x, y), 2 => self.app.release(x, y), _ => self.app.cancel() }
+        match kind { 0 => self.app.press(x, y, touch), 1 => self.app.moved(x, y, touch), 2 => self.app.release(x, y), 4 => self.app.secondary(x, y), _ => self.app.cancel() }
     }
     pub fn poll(&mut self) -> Option<Out> {
         let o = self.out.pop_front()?;

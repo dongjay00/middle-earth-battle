@@ -10,13 +10,19 @@ use crate::words;
 const EXTRA: [&str; 4] = ["one_ring", "black_arrow", "white_gandalf", "kili"];
 /// Every card the collection shows.
 pub(super) fn shown() -> impl Iterator<Item = CardId> { CardId::all().filter(|c| { let c = c.def(); !c.story && (!c.token || EXTRA.contains(&c.id)) }) }
-const TABS: [Option<Faction>; 8] = [None, Some(Faction::Gondor), Some(Faction::Elves), Some(Faction::Mordor), Some(Faction::Isengard), Some(Faction::Dwarves), Some(Faction::Shire), Some(Faction::Neutral)];
-const NOTE: &str = "이 게임은 J.R.R. 톨킨의 『호빗』과 『반지의 제왕』에 바치는 «비상업적 팬 프로젝트»입니다. 작품 속 이름과 이야기에 대한 권리는 톨킨 재단과 각 권리자에게 있습니다. 카드 그림은 귀스타브 도레, 아서 래컴, 하워드 파일, 욘 바우에르, 테오도르 키텔센 등 저작권이 만료된 19~20세기 초 화가들의 작품을 가져와 다듬었습니다. 지도는 Ian Alexander의 「Sketch Map of Middle-earth」(CC BY-SA 4.0)를 바탕으로 했습니다. 글꼴은 나눔명조와 Cinzel(SIL OFL)입니다.";
+pub(super) const TABS: [Option<Faction>; 8] = [None, Some(Faction::Gondor), Some(Faction::Elves), Some(Faction::Mordor), Some(Faction::Isengard), Some(Faction::Dwarves), Some(Faction::Shire), Some(Faction::Neutral)];
+pub(super) const NOTE: &str = "이 게임은 J.R.R. 톨킨의 『호빗』과 『반지의 제왕』에 바치는 «비상업적 팬 프로젝트»입니다. 작품 속 이름과 이야기에 대한 권리는 톨킨 재단과 각 권리자에게 있습니다. 카드 그림은 귀스타브 도레, 아서 래컴, 하워드 파일, 욘 바우에르, 테오도르 키텔센 등 저작권이 만료된 19~20세기 초 화가들의 작품을 가져와 다듬었습니다. 지도는 Ian Alexander의 「Sketch Map of Middle-earth」(CC BY-SA 4.0)를 바탕으로 했습니다. 글꼴은 나눔명조와 Cinzel(SIL OFL)입니다.";
 
 impl Menus {
-    pub(super) fn collection(&self, p: &mut Page<Act>) {
+    /// The cards of the chosen tab, cheapest first.
+    pub(super) fn listed(&self) -> Vec<CardId> {
         let mut list: Vec<CardId> = shown().filter(|c| self.tab.is_none_or(|t| t == c.def().faction)).collect();
         list.sort_by_key(|c| (c.def().cost, c.def().name));
+        list
+    }
+
+    pub(super) fn collection(&self, p: &mut Page<Act>) {
+        let list = self.listed();
         let [x, y, w, h] = p.sheet(&self.l, "카드 도감", &format!("{}장 · 카드를 누르면 크게 봅니다", list.len()), Act::Back);
         let top = y + 2.0 + p.seg(x, y + 2.0, w, 11.0, TABS.map(|t| (t.map_or("전체", words::faction).to_string(), self.tab == t, Act::Tab(t)))) + 6.0;
         p.scroll(7, [x, top, w, y + h - top - 4.0], false, self.scrolled(7), |p, from| grid(p, x, w - 6.0, from, 100.0, &list, |p, c, r| {
@@ -61,14 +67,14 @@ impl Menus {
 }
 
 /// The Korean fonts have no accented letters; leave the accents out rather than the letters.
-fn spelled(s: &str) -> String {
+pub(super) fn spelled(s: &str) -> String {
     const FROM: &str = "àáâãäåçèéêëìíîïñòóôõöøùúûüýÿšžřčěÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝŠŽŘČ";
     const TO: &str = "aaaaaaceeeeiiiinoooooouuuuyyszrceAAAAAACEEEEIIIINOOOOOOUUUUYSZRC";
     s.split_whitespace().collect::<Vec<_>>().join(" ").chars().map(|c| FROM.chars().position(|f| f == c).and_then(|i| TO.chars().nth(i)).unwrap_or(c)).filter(|c| crate::assets::fonts().text.has(*c)).collect()
 }
 
 /// Indices of CREDITS by painter, the most used first.
-fn by_painter() -> Vec<Vec<usize>> {
+pub(super) fn by_painter() -> Vec<Vec<usize>> {
     let mut v: Vec<Vec<usize>> = CREDITS.chunk_by(|a, b| a.2 == b.2).scan(0, |at, g| { *at += g.len(); Some((*at - g.len()..*at).collect()) }).collect();
     v.sort_by_key(|g| std::cmp::Reverse(g.len()));
     v

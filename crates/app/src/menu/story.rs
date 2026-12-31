@@ -66,17 +66,28 @@ impl Menus {
         }
         for (i, c) in CHAPTERS.iter().enumerate() {
             let ((x, y), done, open) = (at(c), self.data.has_cleared(c.id), self.open(i));
-            let s = if self.picked == Some(i) { 1.18 } else if open || done { 1.0 } else { 0.68 };
+            let near = p.hot([x - 15.0, y - 15.0, 30.0, 30.0]) && self.picked.is_none();
+            let s = if self.picked == Some(i) { 1.18 } else if near && (open || done) { 1.12 } else if open || done { 1.0 } else { 0.68 };
             p.pic(Pic::Seal(if done { 1 } else if open { 0 } else { 2 }), Tf::at(x, y).scale(s), 1.0);
             if self.picked == Some(i) { p.pic(Pic::Seal(3), Tf::at(x, y).scale(s), 1.0) }
-            if !open && !done { continue }
+            if !open && !done {
+                // a monitor has room for what is still to come
+                if l.desk {
+                    let name = label(c.title, 6.6, 0x2a1606aa);
+                    p.boxed(Skin::Slip, [x - name.wide() / 2.0 - 3.0, y + 12.0, name.wide() + 6.0, 10.0]);
+                    p.text(name, x, y + 17.0);
+                }
+                continue;
+            }
             p.text(label((i + 1).to_string(), 12.5, if done { 0xe0c48cff } else { 0xf6e8c2ff }).face(Face::Number), x, y);
-            let name = label(c.title, 9.6, 0x2a1606ff);
+            let (size, h) = if l.desk { (7.4, 11.0) } else { (9.6, 15.0) };
+            let name = label(c.title, size, 0x2a1606ff);
             let w = name.wide() + 10.0;
-            p.boxed(Skin::Slip, [x - w / 2.0, y + 17.0, w, 15.0]);
-            p.text(name, x, y + 24.5);
+            p.boxed(Skin::Slip, [x - w / 2.0, y + 17.0, w, h]);
+            p.text(name, x, y + 17.0 + h / 2.0);
             p.hit([x - 22.0, y - 20.0, 44.0, 52.0], c.title, Act::Pick(i));
         }
+        if l.desk { self.desk_map_head(p) } else {
         let left = l.inset[0].max(12.0);
         p.button([left, 10.0, 74.0, 25.0], "‹ 돌아가기", Style::Tab, Act::Back);
         let title = label("스토리", 20.0, 0x2a1606ff).left().stroke(0xf3e6c4cc, 4.0).spacing(4.0);
@@ -86,8 +97,10 @@ impl Menus {
         let sub = label(format!("{done}/{}장 · 뜻밖의 여정에서 반지의 귀환까지", CHAPTERS.len()), 10.0, 0x3b2a12ff).left();
         p.boxed(Skin::Slip, [left + 98.0 + w, 14.0, sub.wide() + 14.0, 18.0]);
         p.text(sub, left + 105.0 + w, 23.0);
+        }
 
         if let Some(c) = self.picked.map(|i| &CHAPTERS[i]) {
+            if l.desk { return self.desk_chapter(p, c) }
             let r = [l.w - l.inset[1].max(12.0) - 250.0, 12.0, 250.0, 376.0];
             let (x, w) = (r[0] + 15.0, 220.0);
             p.boxed(Skin::Parchment, r);
@@ -147,7 +160,8 @@ impl Menus {
             let k = (shown - i as f32).clamp(0.0, 1.0);
             if k > 0.0 { p.text_within(text.clone(), x, y, [x - 4.0, y + i as f32 * LINE, (wide + 8.0) * k, LINE]) }
         }
-        if self.said >= whole { p.text(plain("눌러서 계속", 9.5, 0xc9a24aff), r[0] + r[2] - 38.0, r[1] + r[3] - 13.0) }
-        p.button([l.w - right - 78.0, 12.0, 78.0, 26.0], "건너뛰기", Style::Leather, Act::Skip);
+        if self.said >= whole { p.text(plain(if l.desk { "클릭해서 계속" } else { "눌러서 계속" }, if l.desk { 7.5 } else { 9.5 }, 0xc9a24aff), r[0] + r[2] - 38.0, r[1] + r[3] - 13.0) }
+        let (bw, bh) = if l.desk { (46.0, 17.0) } else { (78.0, 26.0) };
+        p.button([l.w - right - bw, 12.0, bw, bh], "건너뛰기", Style::Leather, Act::Skip);
     }
 }

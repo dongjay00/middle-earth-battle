@@ -53,6 +53,29 @@ impl Battle {
         }
     }
 
+    /// Where a mouse that is free to choose rests.
+    fn resting(&self) -> Option<(f32, f32)> { self.pointer.filter(|_| self.l.desk && !self.touch && self.mode == Mode::Idle && !self.blocked() && self.deal.is_empty()) }
+    /// The unit under the mouse that could attack; it lifts a little.
+    pub(super) fn eager(&self) -> Option<Ref> {
+        let (x, y) = self.resting().filter(|_| self.my_turn())?;
+        self.piece_at(x, y).filter(|r| matches!(r, Ref::Unit(u) if self.view.unit(*u).is_some_and(|u| u.owner == ME && game::can_attack(&self.view, u))))
+    }
+    pub(super) fn over_end(&self) -> bool { self.my_turn() && self.resting().is_some_and(|(x, y)| inside(self.l.end, x, y)) }
+    pub(super) fn over_power(&self) -> bool { self.my_turn() && game::can_use_power(&self.view, ME) && self.resting().is_some_and(|(x, y)| near(self.l.power[ME], x, y, 46.0 * self.l.s.power)) }
+    pub(super) fn over(&self, r: Rect) -> bool { self.l.desk && !self.touch && self.pointer.is_some_and(|(x, y)| inside(r, x, y)) }
+    /// Would a click here do something?
+    pub fn hot(&self) -> bool {
+        if self.touch { return false }
+        self.buttons().iter().any(|b| self.over(b.rect)) || self.aimed_at().is_some() || self.over_end() || self.over_power() || self.eager().is_some()
+            || self.resting().is_some_and(|(x, y)| inside(self.l.menu, x, y) || self.card_at(x, y).is_some())
+    }
+    /// The card shown large beside the table.
+    pub fn shown_large(&self) -> Option<CardId> {
+        if self.cast.is_some() || self.mode != Mode::Idle || self.over.is_some() { return None }
+        if self.l.desk && let Some(c) = self.focus().and_then(|u| self.hand_card(u)) { return Some(c.card) }
+        match self.look { Some(Look::Card(c, _)) => Some(c), _ => None }
+    }
+
     /// A window is open over the table.
     fn blocked(&self) -> bool { self.ask_quit || self.over.is_some() }
 
@@ -77,18 +100,20 @@ impl Battle {
     fn card_at(&self, x: f32, y: f32) -> Option<Uid> {
         let hand = &self.view.players[ME].hand;
         let at = |i: usize| self.l.hand(i, hand.len());
-        (0..hand.len()).filter(|&i| (x - at(i).0).abs() < 44.0 && y > at(i).1 - 66.0)
+        let s = self.l.s.hand;
+        (0..hand.len()).filter(|&i| (x - at(i).0).abs() < 79.0 * s && y > at(i).1 - 118.0 * s)
             .min_by(|&a, &b| (x - at(a).0).abs().total_cmp(&(x - at(b).0).abs())).map(|i| hand[i].uid)
     }
 
     fn piece_at(&self, x: f32, y: f32) -> Option<Ref> {
+        let s = self.l.s;
         for p in [ME, FOE] {
             let board = &self.view.players[p].board;
             for (i, u) in board.iter().enumerate() {
                 let (ux, uy) = self.l.unit(p, i, board.len(), self.gap.filter(|_| p == ME));
-                if (x - ux).abs() < 36.0 && (y - uy).abs() < 44.0 { return Some(Ref::Unit(u.uid)) }
+                if (x - ux).abs() < 60.0 * s.unit && (y - uy).abs() < 73.4 * s.unit { return Some(Ref::Unit(u.uid)) }
             }
-            if near(self.l.hero[p], x, y, 42.0) { return Some(Ref::Hero(p)) }
+            if near(self.l.hero[p], x, y, 84.0 * s.hero) { return Some(Ref::Hero(p)) }
         }
         None
     }
@@ -99,14 +124,14 @@ impl Battle {
             Some(Ref::Unit(u)) => return self.view.unit(u).map(|q| Look::Card(q.card, Some(u))),
             None => {}
         }
-        let place = |p: PlayerId| self.view.players[p].location.filter(|_| near(self.l.place[p], x, y, 26.0)).map(|q| Look::Card(q.card, None));
-        let power = |p: PlayerId| near(self.l.power[p], x, y, 24.0).then_some(Look::Hero(p));
+        let place = |p: PlayerId| self.view.players[p].location.filter(|_| near(self.l.place[p], x, y, 54.0 * self.l.s.place)).map(|q| Look::Card(q.card, None));
+        let power = |p: PlayerId| near(self.l.power[p], x, y, 46.0 * self.l.s.power).then_some(Look::Hero(p));
         let past = || self.history.iter().enumerate().find(|(i, _)| inside(self.past_rect(*i), x, y)).map(|(_, h)| Look::Card(h.1, None));
         place(ME).or_else(|| place(FOE)).or_else(|| power(ME)).or_else(|| power(FOE)).or_else(past)
     }
 
     /// The cards played last, in a column at the left edge.
-    pub fn past_rect(&self, i: usize) -> Rect { [4.0 + self.l.inset[0], 106.0 + i as f32 * 29.0, 22.0, 27.0] }
+    pub fn past_rect(&self, i: usize) -> Rect { self.l.past(i) }
 
     // ─── pointer ────────────────────────────────────────────
 
@@ -141,7 +166,7 @@ impl Battle {
             self.sound(Sfx::Click, 0.4);
         } else if let Some(Ref::Unit(u)) = self.piece_at(x, y) {
             self.press_unit(u, (x, y));
-        } else if self.piece_at(x, y).is_none() && near(self.l.power[ME], x, y, 26.0) && self.my_turn() {
+        } else if self.piece_at(x, y).is_none() && near(self.l.power[ME], x, y, 50.0 * self.l.s.power) && self.my_turn() {
             self.press_power((x, y));
         } else if inside(self.l.end, x, y) {
             self.end_turn();
@@ -277,6 +302,9 @@ impl Battle {
         self.dispatch(aimed(source, r));
     }
 
+    /// A mouse is moving, though a finger may have been used last.
+    pub fn by_mouse(&mut self) { if self.mode == Mode::Idle { self.touch = false } }
+
     /// The mouse left the window.
     pub fn away(&mut self) { if matches!(self.mode, Mode::Idle) { self.pointer = None } }
 
@@ -300,7 +328,7 @@ impl Battle {
         match (now, self.hovering) {
             (Some(n), Some((was, t))) if n == was => {
                 self.hovering = Some((n, t + dt));
-                if t > 0.35 { self.look = Some(n) }
+                if t > if self.l.desk { 0.1 } else { 0.35 } { self.look = Some(n) }
             }
             (n, _) => {
                 if self.hovering.is_some() || n.is_some() { self.look = None }
@@ -313,14 +341,15 @@ impl Battle {
 
     pub fn buttons(&self) -> Vec<Button> {
         let pair = |a: (&'static str, Do), b: (&'static str, Do), y: f32| {
-            let x = self.l.w / 2.0;
-            vec![Button { rect: [x - 128.0, y, 120.0, 34.0], label: a.0, act: a.1 }, Button { rect: [x + 8.0, y, 120.0, 34.0], label: b.0, act: b.1 }]
+            let (x, k) = (self.l.w / 2.0, self.l.s.text);
+            vec![Button { rect: [x - 128.0 * k, y, 120.0 * k, 34.0 * k], label: a.0, act: a.1 }, Button { rect: [x + 8.0 * k, y, 120.0 * k, 34.0 * k], label: b.0, act: b.1 }]
         };
         if self.over.is_some() { return if self.over_age > 0.4 { pair(("다시 하기", Do::Again), ("메뉴로", Do::Leave), 252.0) } else { Vec::new() } }
         if self.ask_quit { return pair(("계속 싸우기", Do::Stay), ("나가기", Do::Quit), 222.0) }
         let (Some(step), Some([x, y, w, h])) = (self.coach(), self.coach_rect()) else { return Vec::new() };
-        let mut out = vec![Button { rect: [x + w - 48.0, y + 5.0, 42.0, 13.0], label: "그만두기", act: Do::Skip }];
-        let next = |label, act| Button { rect: [x + w - 74.0, y + h - 26.0, 66.0, 20.0], label, act };
+        let k = self.l.s.text;
+        let mut out = vec![Button { rect: [x + w - 48.0 * k, y + 5.0 * k, 42.0 * k, 13.0 * k], label: "그만두기", act: Do::Skip }];
+        let next = |label, act| Button { rect: [x + w - 74.0 * k, y + h - 26.0 * k, 66.0 * k, 20.0 * k], label, act };
         match step.wait {
             Wait::Tap => out.push(next("다음", Do::Next)),
             Wait::Free => out.push(next("알겠어요", Do::Close)),
@@ -329,12 +358,15 @@ impl Battle {
         out
     }
 
+    /// What the coach says; a mouse need not press to look closer.
+    pub(super) fn said(&self, step: &Step) -> String { if self.l.desk { step.text.replace("카드를 누르면 크게", "카드에 마우스를 올리면 크게") } else { step.text.into() } }
+
     /// The coach's note: beside the thing it talks about, never over it.
     pub fn coach_rect(&self) -> Option<Rect> {
         let step = self.coach()?;
-        let x = self.l.cx + 100.0;
-        let w = (self.l.w - x - self.l.inset[1].max(8.0)).min(330.0);
-        let h = 42.0 + crate::sprites::coach_text(step.text, w).height(&crate::assets::fonts().text) + 26.0;
+        let (x, k) = (self.l.cx + if self.l.desk { 128.0 } else { 100.0 }, self.l.s.text);
+        let w = (self.l.w - x - self.l.inset[1].max(8.0)).min(330.0 * k);
+        let h = 68.0 * k + crate::sprites::coach_text(&self.said(step), w, k).height(&crate::assets::fonts().text);
         let low = self.spotlight().is_none_or(|[_, sy, _, sh]| sy + sh / 2.0 > 200.0) || step.focus == Focus::EndButton;
         Some([x, if low { 6.0 } else { H - 6.0 - h }, w, h])
     }

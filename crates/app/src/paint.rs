@@ -34,7 +34,9 @@ impl Canvas<'_> {
 
     /// A card with its cost, which is coloured when it differs from what is printed.
     pub fn card(&mut self, id: CardId, cost: Option<i32>, t: Tf, o: f32) {
-        self.put(&Key::Card(id), t, o);
+        // a picture shrunk by more than half would lose its letters
+        let small = self.s.layout().desk && t.s < 0.56;
+        self.put(&if small { Key::Small(id) } else { Key::Card(id) }, t, o);
         let printed = id.def().cost;
         let cost = cost.unwrap_or(printed);
         let c = if cost < printed { [0.62, 1.0, 0.67] } else if cost > printed { [1.0, 0.67, 0.62] } else { [1.0; 3] };

@@ -1,5 +1,6 @@
 //! Everything outside a battle. Like a battle it is moved by time and a pointer alone; `page` is what it looks like.
 mod decks;
+mod desk;
 mod library;
 mod story;
 mod versus;
@@ -79,11 +80,20 @@ pub struct Menus {
     pub out: Vec<Out>,
     scrolls: HashMap<u8, Scroll>,
     press: Option<Press>,
+    /// Used with a finger, which can only hold where a mouse has a second button.
+    pub touch: bool,
+    /// Where the mouse rests.
+    pointer: Option<(f32, f32)>,
+    embers: crate::motion::Sparks,
+    /// Until the next embers.
+    glow: f32,
 }
 
 #[derive(Clone, Copy, Default)]
 struct Scroll { at: f32, v: f32 }
-struct Press { from: (f32, f32), last: (f32, f32), age: f32, area: Option<u8>, dragging: bool, done: bool }
+struct Press { from: (f32, f32), last: (f32, f32), age: f32, area: Option<u8>, dragging: bool, done: bool,
+    /// The bar beside a list is held, not the list.
+    bar: bool }
 
 const INSTALLING: i32 = 101;
 
@@ -95,7 +105,7 @@ impl Menus {
             data, at: Place::Menu, from: Place::Menu, l, page: Page::default(),
             versus: Versus { mine: 0, hero: first.hero(), deck: None, foe: None, foe_hero: None, level: Difficulty::Normal, first: None, hp: 30 },
             own: None, cost: None, tab: None, big: None, peek: false, factions: false, picked: None, line: 0, said: 0.0, release: None, fetched: None, toast: None, t: 0.0, seed,
-            fight: None, out: vec![Out::Music(Mood::Calm)], scrolls: HashMap::new(), press: None,
+            fight: None, out: vec![Out::Music(Mood::Calm)], scrolls: HashMap::new(), press: None, touch: true, pointer: None, embers: Default::default(), glow: 0.0,
         };
         m.lay_out();
         m
@@ -150,9 +160,14 @@ impl Menus {
                 if s.at < 0.0 || s.at > a.max() { s.at = s.at.clamp(0.0, a.max()); if !held { s.v = 0.0 } }
             }
         }
+        if self.l.desk && self.at == Place::Menu {
+            self.glow -= dt;
+            if self.glow <= 0.0 { self.glow = 0.12; self.embers.embers(0.0, H + 4.0, self.l.w, 3) }
+            self.embers.step(dt);
+        }
         if let Some(p) = &mut self.press {
             p.age += dt;
-            if p.age > 0.4 && !p.dragging && !p.done && let Some(long) = self.page.under(p.from.0, p.from.1).and_then(|h| h.long.clone()) {
+            if p.age > 0.4 && self.touch && !p.dragging && !p.done && let Some(long) = self.page.under(p.from.0, p.from.1).and_then(|h| h.long.clone()) {
                 p.done = true;
                 self.out.push(Out::Haptic(Haptic::Light));
                 self.act(long);
@@ -166,7 +181,8 @@ impl Menus {
         // a finger on a moving list stops it, and does nothing else
         let moving = area.and_then(|a| self.scrolls.get(&a)).is_some_and(|s| s.v.abs() > 40.0);
         if let Some(a) = area { self.scrolls.entry(a).or_default().v = 0.0 }
-        self.press = Some(Press { from: (x, y), last: (x, y), age: 0.0, area, dragging: false, done: moving });
+        let bar = self.l.desk && self.page.areas.iter().any(|a| Some(a.id) == area && !a.across && a.max() > 0.0 && x > a.rect[0] + a.rect[2] - 8.0);
+        self.press = Some(Press { from: (x, y), last: (x, y), age: 0.0, area, dragging: bar, done: moving, bar });
         self.lay_out();
     }
     pub fn moved(&mut self, x: f32, y: f32) {
@@ -175,6 +191,12 @@ impl Menus {
             if (x - p.from.0).hypot(y - p.from.1) > 12.0 { p.dragging = true }
             return;
         };
+        if p.bar {
+            let s = self.scrolls.entry(a.id).or_default();
+            (s.at, s.v) = ((s.at + (y - p.last.1) * a.length / a.rect[3]).clamp(0.0, a.max()), 0.0);
+            p.last = (x, y);
+            return;
+        }
         let (d, whole) = if a.across { (x - p.last.0, x - p.from.0) } else { (y - p.last.1, y - p.from.1) };
         if whole.abs() > 6.0 { p.dragging = true }
         if p.dragging && !p.done || p.dragging && p.age < 0.4 {
@@ -193,6 +215,17 @@ impl Menus {
         self.lay_out();
     }
     pub fn cancel(&mut self) { self.press = None }
+    /// The mouse moved without pressing, or left.
+    pub fn hover(&mut self, at: Option<(f32, f32)>) { self.pointer = at }
+    /// Is there something to press under the mouse?
+    pub fn hot(&self) -> bool { self.pointer.and_then(|(x, y)| self.page.under(x, y)).is_some_and(|h| h.act != Act::Nothing) }
+    /// The other mouse button: look closer, or close what is open.
+    pub fn secondary(&mut self, x: f32, y: f32) {
+        self.press = None;
+        if self.big.is_some() || self.peek { self.act(Act::Close) }
+        else if let Some(a) = self.page.under(x, y).and_then(|h| h.long.clone()) { self.act(a) }
+        self.lay_out();
+    }
     /// The wheel, or two fingers on a trackpad: how far to move on.
     pub fn wheel(&mut self, x: f32, y: f32, d: f32) {
         if let Some(a) = self.page.areas.iter().rev().find(|a| crate::layout::inside(a.rect, x, y)) {
@@ -257,8 +290,15 @@ impl Menus {
 
     fn lay_out(&mut self) {
         let mut p = Page::default();
+        p.desk = self.l.desk;
+        p.over = self.pointer.filter(|_| self.l.desk && self.press.as_ref().is_none_or(|p| !p.dragging));
         p.down = self.press.as_ref().filter(|p| !p.dragging).map(|p| p.from);
         match self.at {
+            Place::Menu if self.l.desk => self.desk_title(&mut p),
+            Place::Versus if self.l.desk => self.desk_versus(&mut p),
+            Place::Decks if self.l.desk => self.desk_decks(&mut p),
+            Place::Collection if self.l.desk => self.desk_collection(&mut p),
+            Place::Credits if self.l.desk => self.desk_credits(&mut p),
             Place::Menu => self.title(&mut p),
             Place::Versus => self.versus_page(&mut p),
             Place::Decks => self.deck_page(&mut p),
@@ -269,18 +309,21 @@ impl Menus {
         }
         if let Some(c) = self.big {
             p.cover(&self.l, 0.85, Act::Close);
-            p.pic(Pic::Card(c), Tf::at(self.l.w / 2.0, 176.0).scale(1.45), 1.0);
-            p.tint(Pic::Digit(char::from(b'0' + c.def().cost.clamp(0, 9) as u8)), Tf::at(self.l.w / 2.0 - 59.0 * 1.45, 176.0 - 87.5 * 1.45).scale(18.0 * 1.45), [1.0; 3], 1.0);
-            if self.at == Place::Decks {
+            let (y, s) = if self.l.desk { (194.0, 1.1) } else { (176.0, 1.45) };
+            p.pic(Pic::Card(c), Tf::at(self.l.w / 2.0, y).scale(s), 1.0);
+            p.tint(Pic::Digit(char::from(b'0' + c.def().cost.clamp(0, 9) as u8)), Tf::at(self.l.w / 2.0 - 59.0 * s, y - 87.5 * s).scale(18.0 * s), [1.0; 3], 1.0);
+            if self.at == Place::Decks && !self.l.desk {
                 let name = format!("덱에 넣기 ({}/{})", self.copies(c), meb_domain::deck::max_copies(c.def()));
                 p.button([self.l.w / 2.0 - 80.0, 344.0, 160.0, 30.0], &name, Style::Gold, Act::Add(c));
             }
-            p.text(plain("아무 곳이나 누르면 닫힙니다", 10.5, PALE), self.l.w / 2.0, 387.0);
+            if self.l.desk { p.text(plain("클릭하면 닫힙니다", 7.0, PALE), self.l.w / 2.0, 330.0) } else { p.text(plain("아무 곳이나 누르면 닫힙니다", 10.5, PALE), self.l.w / 2.0, 387.0) }
         }
         if let Some((text, age)) = &self.toast {
-            let l = label(text, 12.5, GOLD);
+            let small = self.l.desk;
+            let l = label(text, if small { 8.0 } else { 12.5 }, GOLD);
             let (w, k) = (l.wide() + 36.0, crate::motion::out(age / 0.15) * 4.0);
-            p.boxed(Skin::Dark, [self.l.w / 2.0 - w / 2.0, H - 54.0 - k, w, 32.0]);
+            let h = if small { 20.0 } else { 32.0 };
+            p.boxed(Skin::Dark, [self.l.w / 2.0 - w / 2.0, H - 38.0 - h / 2.0 - k, w, h]);
             p.text(l, self.l.w / 2.0, H - 38.0 - k);
         }
         self.page = p;
@@ -314,12 +357,15 @@ impl Menus {
             p.hit(r, name, act);
         }
         p.button([l.w - l.inset[1].max(14.0) - 92.0, 12.0, 92.0, 26.0], if self.data.sound { "♪ 소리 켜짐" } else { "♪ 소리 꺼짐" }, Style::Leather, Act::Sound);
-        if let Some(r) = &self.release {
-            let name = match self.fetched { Some(INSTALLING) => "설치하는 중".into(), Some(100) => "지금 설치".into(), Some(n) => format!("받는 중 {n}%"), None => format!("새 버전 {} 받기", r.version) };
-            p.button([l.inset[0].max(14.0), 12.0, 132.0, 26.0], &name, Style::Gold, Act::Update);
-        }
-        p.text(plain(format!("비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · 전적 {}승 {}패 · v{}", self.data.wins, self.data.losses, env!("CARGO_PKG_VERSION")), 9.6, 0xa8916aff), mid, 386.0);
+        if let Some(name) = self.offer_name() { p.button([l.inset[0].max(14.0), 12.0, 132.0, 26.0], &name, Style::Gold, Act::Update) }
+        p.text(plain(self.footer(), 9.6, 0xa8916aff), mid, 386.0);
     }
+    /// The button for a new version, if there is one.
+    fn offer_name(&self) -> Option<String> {
+        let r = self.release.as_ref()?;
+        Some(match self.fetched { Some(INSTALLING) => "설치하는 중".into(), Some(100) => "지금 설치".into(), Some(n) => format!("받는 중 {n}%"), None => format!("새 버전 {} 받기", r.version) })
+    }
+    fn footer(&self) -> String { format!("비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · 전적 {}승 {}패 · v{}", self.data.wins, self.data.losses, env!("CARGO_PKG_VERSION")) }
 }
 
 fn blank(f: Faction, id: u32) -> Deck {

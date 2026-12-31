@@ -15,14 +15,14 @@ pub unsafe extern "C" fn meb_create(layer: *mut c_void, w: u32, h: u32, left: f3
     match surface.and_then(|s| pollster::block_on(Gpu::new(instance, s, w, h))) {
         Ok(gpu) => {
             let [saved, begin] = [saved, begin].map(|s| unsafe { CStr::from_ptr(s) }.to_str().unwrap_or_default());
-            Box::into_raw(Box::new(Native { host: Host::new(gpu, Screen { w, h, left, right }, saved, start(begin), seed), t0: Instant::now() }))
+            Box::into_raw(Box::new(Native { host: Host::new(gpu, Screen { w, h, left, right, desk: false }, saved, start(begin), seed), t0: Instant::now() }))
         }
         Err(e) => { eprintln!("meb: {e}"); std::ptr::null_mut() }
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn meb_resize(p: *mut Native, w: u32, h: u32, left: f32, right: f32) { unsafe { &mut *p }.host.app.resize(Screen { w, h, left, right }) }
+pub unsafe extern "C" fn meb_resize(p: *mut Native, w: u32, h: u32, left: f32, right: f32) { unsafe { &mut *p }.host.app.resize(Screen { w, h, left, right, desk: false }) }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn meb_frame(p: *mut Native) {

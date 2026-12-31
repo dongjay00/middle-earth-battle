@@ -56,6 +56,14 @@ impl Menus {
         loop { self.chance(1); if self.data.decks.iter().all(|d| d.id != format!("d{}", self.seed)) { return self.seed } }
     }
 
+    /// The cards on offer, by the filters.
+    pub(super) fn pool(&self) -> Vec<CardId> {
+        pool_for(self.deck.faction).into_iter().filter(|c| {
+            let c = c.def();
+            self.cost.is_none_or(|n| c.cost.min(7) == n) && self.own.is_none_or(|own| own == (c.faction != Faction::Neutral))
+        }).collect()
+    }
+
     pub(super) fn deck_page(&self, p: &mut Page<Act>) {
         let d = &self.deck;
         let [x, y, w, h] = p.sheet(&self.l, "덱 편집기", "누르면 추가 · 길게 누르면 크게 보기", Act::Back);
@@ -65,10 +73,7 @@ impl Menus {
         top += p.seg(x, top, gw, 10.8, [(None, "전체"), (Some(true), words::faction(d.faction)), (Some(false), "중립")].map(|(o, n)| (n.to_string(), self.own == o, Act::Own(o)))) + 5.0;
         top += p.seg(x, top, gw, 10.8, std::iter::once(("모든 비용".to_string(), self.cost.is_none(), Act::Cost(None)))
             .chain((0..8).map(|c| (if c == 7 { "7+".into() } else { c.to_string() }, self.cost == Some(c), Act::Cost(Some(c)))))) + 6.0;
-        let pool: Vec<CardId> = pool_for(d.faction).into_iter().filter(|c| {
-            let c = c.def();
-            self.cost.is_none_or(|n| c.cost.min(7) == n) && self.own.is_none_or(|own| own == (c.faction != Faction::Neutral))
-        }).collect();
+        let pool = self.pool();
         p.scroll(4, [x, top, gw, y + h - top - 4.0], false, self.scrolled(4), |p, from| grid(p, x, gw - 6.0, from, 92.0, &pool, |p, c, r| {
             let (n, max) = (self.copies(c), max_copies(c.def()));
             thumb(p, c, r, if n >= max { 0.45 } else { 1.0 }, (n > 0).then(|| format!("{n}/{max}")));

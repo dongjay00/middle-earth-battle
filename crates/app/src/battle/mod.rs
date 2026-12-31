@@ -7,7 +7,7 @@
 mod input;
 mod view;
 
-use crate::layout::{H, Layout, Rect, around, size};
+use crate::layout::{H, Layout, Rect, around};
 use crate::motion::{LUNGE_HIT, Mover, Pose, Spark, Sparks};
 use crate::out::{Haptic, Mood, Out, Sfx};
 use meb_domain::ai::{Difficulty, choose_action};
@@ -405,13 +405,14 @@ impl Battle {
                 let held = self.movers.get(&Id::Card(uid)).map(Mover::pose);
                 let from = held.unwrap_or(if player == ME { Pose::new(l.cx, H, 0.4).fade(0.0) } else { Pose::new(l.cx - 140.0, 0.0, 0.4).fade(0.0) });
                 let mut m = Mover::new(from);
-                m.glide(Pose::new(if player == ME { l.cx } else { l.w - 165.0 - l.inset[1] }, H / 2.0 - 8.0, size::CAST), 0.3, 0.0);
+                let (x, y) = l.cast(player);
+                m.glide(Pose::new(x, y, l.s.cast), 0.3, 0.0);
                 self.movers.insert(Id::Cast, m);
                 self.cast = Some(Cast { card, player });
             }
             Cue::Note(p, c) => {
                 self.history.push((p, c));
-                if self.history.len() > 6 { self.history.remove(0); }
+                if self.history.len() > self.l.past_room() { self.history.remove(0); }
             }
             Cue::Float(r, text, color) => {
                 let (x, y) = self.spot(r);
@@ -454,28 +455,30 @@ impl Battle {
     /// Send every piece shown towards its place; pieces that are new appear, pieces that are gone are dropped.
     fn arrange(&mut self) {
         let l = &self.l;
+        let over = self.eager();
         let mut want: Vec<(Id, Pose, Pose, f32, f32)> = Vec::with_capacity(48);
         for p in [ME, FOE] {
             let pl = &self.view.players[p];
             let at = |(x, y): (f32, f32), s: f32| Pose::new(x, y, s);
-            for (id, pose) in [(Id::Hero(p), at(l.hero[p], size::HERO)), (Id::Power(p), at(l.power[p], size::POWER))] { want.push((id, pose, pose, 0.3, 0.0)) }
+            for (id, pose) in [(Id::Hero(p), at(l.hero[p], l.s.hero)), (Id::Power(p), at(l.power[p], l.s.power))] { want.push((id, pose, pose, 0.3, 0.0)) }
             if pl.location.is_some() {
-                let to = at(l.place[p], size::PLACE);
+                let to = at(l.place[p], l.s.place);
                 want.push((Id::Place(p), to, Pose { s: to.s * 1.6, o: 0.0, ..to }, 0.34, 0.0));
             }
             let gap = self.gap.filter(|_| p == ME);
             for (i, u) in pl.board.iter().enumerate() {
-                let to = at(l.unit(p, i, pl.board.len(), gap), size::UNIT);
-                let drop = Pose { y: to.y - 34.0, s: size::UNIT * 1.5, o: 0.0, ..to };
+                let mut to = at(l.unit(p, i, pl.board.len(), gap), l.s.unit);
+                if over == Some(Ref::Unit(u.uid)) { (to.y, to.s) = (to.y - 4.4, to.s * 1.04) }
+                let drop = Pose { y: to.y - 34.0, s: l.s.unit * 1.5, o: 0.0, ..to };
                 let from = self.played.filter(|_| p == ME && !self.movers.contains_key(&Id::Unit(u.uid))).map_or(drop, |q| Pose { s: q.s * 0.9, ..q });
                 want.push((Id::Unit(u.uid), to, from, 0.3, 0.0));
             }
         }
         let n = self.view.players[FOE].hand.len();
-        let deck = |p: PlayerId| Pose::new(l.deck[p].0, l.deck[p].1, size::PILE);
+        let deck = |p: PlayerId| Pose::new(l.deck[p].0, l.deck[p].1, l.s.pile);
         for (i, c) in self.view.players[FOE].hand.iter().enumerate() {
             let (x, y, r) = l.foe_hand(i, n);
-            want.push((Id::Back(c.uid), Pose::new(x, y, size::BACK).rot(r), deck(FOE).rot(90.0), 0.4, 0.0));
+            want.push((Id::Back(c.uid), Pose::new(x, y, l.s.back).rot(r), deck(FOE).rot(90.0), 0.4, 0.0));
         }
         let (held, focus) = (self.held(), self.focus());
         let hand: Vec<Uid> = self.view.players[ME].hand.iter().map(|c| c.uid).filter(|u| Some(*u) != held).collect();
@@ -483,11 +486,11 @@ impl Battle {
             let (x, y, r) = l.hand(i, hand.len());
             let (to, dur, delay) = if let Some(k) = self.deal.iter().position(|d| d == uid) {
                 let (x, y) = l.deal(k, self.deal.len());
-                (Pose::new(x, y, size::DEAL), 0.5, k as f32 * DEAL_GAP)
+                (Pose::new(x, y, l.s.deal), 0.5, k as f32 * DEAL_GAP)
             } else if focus == Some(*uid) {
-                (Pose::new(x.clamp(100.0 + l.inset[0], l.w - 100.0 - l.inset[1]), H - 128.0, size::FOCUS), 0.16, 0.0)
+                { let (x, y) = l.focus(x); (Pose::new(x, y, l.s.focus), 0.16, 0.0) }
             } else {
-                (Pose::new(x, y, size::HAND).rot(r), 0.34, 0.0)
+                (Pose::new(x, y, l.s.hand).rot(r), 0.34, 0.0)
             };
             want.push((Id::Card(*uid), to, deck(ME).rot(-20.0), dur, delay));
         }
@@ -506,10 +509,10 @@ impl Battle {
         if fresh { self.played = None }
         if let Some(uid) = held {
             let to = if let (Mode::Aim { .. }, _) | (_, None) = (self.mode, self.pointer) {
-                Pose::new(l.w - 66.0 - l.inset[1], 318.0, 0.62)
+                Pose::new(l.aside.0, l.aside.1, l.s.held)
             } else {
                 let (x, y) = self.pointer.expect("matched above");
-                Pose::new(x, y - 30.0, 0.62)
+                Pose::new(x, y - 48.0 * l.s.held, l.s.held)
             };
             let m = self.movers.entry(Id::Card(uid)).or_insert_with(|| Mover::new(to));
             if matches!(self.mode, Mode::Aim { .. }) { m.glide(to, 0.2, 0.0) } else { m.put(to) }
@@ -578,18 +581,18 @@ impl Battle {
     /// What the coach points at.
     pub fn spotlight(&self) -> Option<Rect> {
         let (l, s) = (&self.l, &self.view);
-        let unit = |p: PlayerId, i: usize| { let (x, y) = l.unit(p, i, s.players[p].board.len(), None); around(x, y, 37.0, 46.0) };
+        let unit = |p: PlayerId, i: usize| { let (x, y) = l.unit(p, i, s.players[p].board.len(), None); if l.desk { around(x, y, 27.5, 34.0) } else { around(x, y, 37.0, 46.0) } };
         let hand = &s.players[ME].hand;
-        let card = |i: usize| { let (x, y, _) = l.hand(i, hand.len()); [x - 46.0, y - 64.0, 92.0, H - (y - 64.0) + 4.0] };
+        let card = |i: usize| { let (x, y, _) = l.hand(i, hand.len()); let (w, h) = if l.desk { (37.0, 51.0) } else { (46.0, 64.0) }; [x - w, y - h, w * 2.0, H - (y - h) + 4.0] };
         let union = |v: Vec<Rect>| v.into_iter().reduce(|a, b| {
             let (x, y) = (a[0].min(b[0]), a[1].min(b[1]));
             [x, y, (a[0] + a[2]).max(b[0] + b[2]) - x, (a[1] + a[3]).max(b[1] + b[3]) - y]
         });
         match self.coach()?.focus {
             Focus::None => None,
-            Focus::Hero(p) => Some(around(l.hero[p].0, l.hero[p].1, 48.0, 48.0)),
-            Focus::Power(p) => Some(around(l.power[p].0, l.power[p].1, 26.0, 28.0)),
-            Focus::Hope(p) => { let (x, y) = l.hope[p]; let m = p == ME; Some([x - 9.0, y - if m { 23.0 } else { 20.0 }, if m { 246.0 } else { 216.0 }, if m { 46.0 } else { 40.0 }]) }
+            Focus::Hero(p) => Some(around(l.hero[p].0, l.hero[p].1, 96.0 * l.s.hero, 96.0 * l.s.hero)),
+            Focus::Power(p) => Some(around(l.power[p].0, l.power[p].1, 50.0 * l.s.power, 54.0 * l.s.power)),
+            Focus::Hope(p) => Some(l.hope_box(p)),
             Focus::EndButton => Some(crate::layout::grow(l.end, 5.0)),
             Focus::Row(p) => union((0..s.players[p].board.len()).map(|i| unit(p, i)).collect()),
             Focus::Unit(p, id) => s.players[p].board.iter().position(|u| u.def().id == id).map(|i| unit(p, i)),

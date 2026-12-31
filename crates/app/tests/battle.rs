@@ -19,8 +19,9 @@ struct Table(Battle);
 
 impl Table {
     /// 첫 카드 나누기가 끝나고 내가 움직일 수 있는 상태.
-    fn new(mine: &[&str], theirs: &[&str]) -> Self {
-        let mut t = Table(Battle::new(config(mine, theirs), Layout::new(W, 0.0, 0.0)));
+    fn new(mine: &[&str], theirs: &[&str]) -> Self { Self::on(Layout::new(W, 0.0, 0.0), mine, theirs) }
+    fn on(l: Layout, mine: &[&str], theirs: &[&str]) -> Self {
+        let mut t = Table(Battle::new(config(mine, theirs), l));
         t.settle();
         t
     }
@@ -42,7 +43,7 @@ impl Table {
     fn hand(&self, i: usize) -> (f32, f32) { let n = self.0.view.players[0].hand.len(); let p = self.0.l.hand(i, n); (p.0, 385.0) }
     fn at(&self, r: Ref) -> (f32, f32) { self.0.spot(r) }
     fn drag(&mut self, from: (f32, f32), to: (f32, f32)) {
-        self.0.press(from.0, from.1, true);
+        self.0.press(from.0, from.1, !self.0.l.desk);
         for i in 1..=10 {
             let k = i as f32 / 10.0;
             self.0.moved(from.0 + (to.0 - from.0) * k, from.1 + (to.1 - from.1) * k);
@@ -53,7 +54,7 @@ impl Table {
     fn tap(&mut self, at: (f32, f32)) { self.0.press(at.0, at.1, true); self.0.update(1.0 / 60.0); self.0.release(at.0, at.1) }
     fn end_turn(&mut self) { let b = self.0.l.end; self.tap((b[0] + b[2] / 2.0, b[1] + b[3] / 2.0)) }
     fn board(&self, p: usize) -> Vec<&'static str> { self.0.view.players[p].board.iter().map(|u| u.def().id).collect() }
-    fn field(&self) -> (f32, f32) { (self.0.l.cx, 236.0) }
+    fn field(&self) -> (f32, f32) { (self.0.l.cx, self.0.l.row[0]) }
     fn toast(&self) -> &str { self.0.toast.as_ref().map_or("", |t| &t.0) }
     /// 이 이름표가 붙은 단추를 누른다.
     fn button(&mut self, label: &str) {
@@ -470,22 +471,109 @@ fn 화면_크기가_바뀌어도_하던_판은_이어진다() {
 #[test]
 fn 전투가_시작된_뒤에는_글자_말고는_새로_굽지_않는다() {
     use meb_app::{paint::Canvas, sprites::{Key as Pic, Sprites}};
-    let (a, b) = (&meb_domain::deck::DECKS[1], &meb_domain::deck::DECKS[2]);
-    let l = Layout::new(W, 0.0, 0.0);
-    let mut b = Battle::new(Config::new(Setup::new([a.hero(), b.hero()], [a.cards(), b.cards()], 3), Difficulty::Normal), l.clone());
-    let mut s = Sprites::new(0.5, l);
-    let mut todo = b.pictures();
-    while !todo.is_empty() { s.prepare(&mut todo) }
-    let ready: std::collections::HashSet<_> = s.keys().cloned().collect();
-    let mut rng = Rng(3);
-    for _ in 0..60 * 900 {
-        b.update(1.0 / 60.0);
-        if b.over.is_some() { break }
-        if b.my_turn() { let a = choose_action(&b.real, Difficulty::Easy, &mut rng); b.dispatch(a); }
-        b.draw(&mut Canvas { f: &mut meb_render::Frame::default(), s: &mut s });
-        s.atlas.pending.clear();
+    let (first, second) = (&meb_domain::deck::DECKS[1], &meb_domain::deck::DECKS[2]);
+    for l in [Layout::new(W, 0.0, 0.0), Layout::desk(711.2)] {
+        let mut b = Battle::new(Config::new(Setup::new([first.hero(), second.hero()], [first.cards(), second.cards()], 3), Difficulty::Normal), l.clone());
+        let mut s = Sprites::new(0.5, l);
+        let mut todo = b.pictures();
+        while !todo.is_empty() { s.prepare(&mut todo) }
+        let ready: std::collections::HashSet<_> = s.keys().cloned().collect();
+        let mut rng = Rng(3);
+        for _ in 0..60 * 900 {
+            b.update(1.0 / 60.0);
+            if b.over.is_some() { break }
+            if b.my_turn() { let a = choose_action(&b.real, Difficulty::Easy, &mut rng); b.dispatch(a); }
+            b.draw(&mut Canvas { f: &mut meb_render::Frame::default(), s: &mut s });
+            s.atlas.pending.clear();
+        }
+        assert!(b.over.is_some(), "끝까지 간다");
+        let late: Vec<_> = s.keys().filter(|k| !ready.contains(k) && !matches!(k, Pic::Label(_) | Pic::Box(..))).collect();
+        assert!(late.is_empty(), "{late:?}");
     }
-    assert!(b.over.is_some(), "끝까지 간다");
-    let late: Vec<_> = s.keys().filter(|k| !ready.contains(k) && !matches!(k, Pic::Label(_) | Pic::Box(..))).collect();
-    assert!(late.is_empty(), "{late:?}");
+}
+
+// ─── PC 화면 ───
+
+fn pc(mine: &[&str], theirs: &[&str]) -> Table { Table::on(Layout::desk(711.2), mine, theirs) }
+impl Table {
+    fn click(&mut self, at: (f32, f32)) { self.0.press(at.0, at.1, false); self.run(0.05); self.0.release(at.0, at.1) }
+    fn hover(&mut self, at: (f32, f32)) { self.0.by_mouse(); self.0.moved(at.0, at.1); self.run(0.6) }
+}
+
+#[test]
+fn 피시에서는_전장이_가운데에_있고_조각이_서로_겹치지_않는다() {
+    for w in [711.2, 800.0, 950.0, 1422.0] {
+        let l = Layout::desk(w);
+        assert!((l.cx - w / 2.0).abs() < 0.1 && (l.mat[0] + l.mat[2] / 2.0 - w / 2.0).abs() < 0.1);
+        assert!(l.end[0] >= l.mat[0] + l.mat[2] - 18.0 && l.end[0] + l.end[2] <= w);
+        for i in 0..7 { let (x, _) = l.unit(0, i, 7, None); assert!(x - 25.0 >= l.mat[0] && x + 25.0 <= l.mat[0] + l.mat[2]) }
+        let gap = l.unit(0, 1, 7, None).0 - l.unit(0, 0, 7, None).0;
+        assert!(gap >= 112.0 * l.s.unit, "하수인이 겹치지 않는다");
+        for i in 0..10 { let (x, _, _) = l.hand(i, 10); assert!(x > l.hope_box(0)[0] + l.hope_box(0)[2] && x < l.deck[0].0, "{w}: {x}") }
+    }
+}
+
+#[test]
+fn 피시에서도_끌거나_눌러서_카드를_낸다() {
+    let mut t = pc(&["gondor_soldier"], &["mordor_orc"]);
+    t.click(t.hand(0));
+    t.click(t.field());
+    t.settle();
+    assert_eq!(t.board(0), ["gondor_soldier"]);
+    let mut t = pc(&["gondor_soldier"], &["mordor_orc"]);
+    t.drag(t.hand(0), t.field());
+    t.settle();
+    assert_eq!(t.board(0), ["gondor_soldier"]);
+}
+
+#[test]
+fn 피시에서는_턴을_넘기고_상대_차례를_지나_공격할_수_있다() {
+    let mut t = pc(&["gondor_soldier"], &["mordor_orc"]);
+    t.drag(t.hand(0), t.field());
+    t.settle();
+    t.end_turn();
+    for _ in 0..60 * 60 { t.0.update(1.0 / 60.0); if t.0.my_turn() { break } }
+    let me = Ref::Unit(t.0.view.players[0].board[0].uid);
+    t.hover(t.at(me));
+    assert!(t.0.hot(), "공격할 수 있는 하수인은 손 모양이 된다");
+    let foe = Ref::Unit(t.0.view.players[1].board[0].uid);
+    t.drag(t.at(me), t.at(foe));
+    assert!(t.0.busy, "공격이 시작된다");
+}
+
+#[test]
+fn 손패에_마우스를_올리면_옆에_크게_보인다() {
+    let mut t = pc(&["gondor_soldier"], &["mordor_orc"]);
+    t.hover(t.hand(1));
+    assert_eq!(t.0.focus(), Some(t.0.view.players[0].hand[1].uid));
+    assert_eq!(t.0.shown_large().map(|c| c.def().id), Some("gondor_soldier"));
+    assert!(t.0.hot());
+    t.hover((t.0.l.cx, 200.0));
+    assert!(t.0.shown_large().is_none() && !t.0.hot());
+}
+
+#[test]
+fn 피시에서_오른쪽_단추는_고르기를_그만둔다() {
+    let mut t = pc(&["gondor_soldier"], &["mordor_orc"]);
+    t.click(t.hand(0));
+    assert!(matches!(t.0.mode, Mode::Held { .. }));
+    t.0.cancel();
+    assert_eq!(t.0.mode, Mode::Idle);
+}
+
+#[test]
+fn 피시에서도_튜토리얼_안내가_화면_안에_있다() {
+    let mut b = Battle::new(Config::tutorial(), Layout::desk(711.2));
+    while b.busy { b.update(1.0 / 60.0) }
+    let mut seen = 0;
+    while let Some(s) = b.coach() {
+        let r = b.coach_rect().unwrap();
+        assert!(r[0] >= 0.0 && r[1] >= 0.0 && r[0] + r[2] <= 711.2 && r[1] + r[3] <= 400.0, "{}: {r:?}", s.title);
+        if !matches!(s.wait, tutorial::Wait::Tap) { break }
+        let n = b.buttons()[1].rect;
+        b.press(n[0] + 3.0, n[1] + 3.0, false);
+        b.release(n[0] + 3.0, n[1] + 3.0);
+        seen += 1;
+    }
+    assert!(seen > 0);
 }

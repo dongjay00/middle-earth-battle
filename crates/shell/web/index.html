@@ -20,7 +20,7 @@ canvas{width:100vw;height:100vh;height:100dvh;display:block;touch-action:none;us
 <body><canvas id="c"></canvas><div id="note">불러오는 중…</div><div id="safe"></div><div id="turn"><i></i>화면을 가로로 돌려 주세요</div>
 <script type="module">
 import init, { Game, fonts, sounds, put } from './pkg/meb_shell.js';
-// ?webgl: do without WebGPU, ?play= versus, decks, collection, credits, story, tutorial or a chapter's id, ?seed=
+// ?webgl: do without WebGPU, ?ui=pc or ?ui=mobile: that layout whatever the device, ?play= versus, decks, collection, credits, story, tutorial or a chapter's id, ?seed=
 const query = new URLSearchParams(location.search);
 const c = document.getElementById('c'), note = document.getElementById('note');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -79,13 +79,18 @@ try {
 
   const fit = () => { c.width = Math.round(c.clientWidth * devicePixelRatio); c.height = Math.round(c.clientHeight * devicePixelRatio); };
   const edges = () => { const s = getComputedStyle(document.getElementById('safe')); return [parseFloat(s.paddingLeft) * devicePixelRatio, parseFloat(s.paddingRight) * devicePixelRatio]; };
+  // a mouse gets the PC's pages, a finger the phone's; a tablet changes over when a mouse is plugged in
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  const desk = () => query.has('ui') ? query.get('ui') === 'pc' : mouse.matches;
   fit();
-  const game = await Game.create(c, query.has('webgl'), read(), query.get('play') ?? '', Number(query.get('seed') ?? Date.now() % 2 ** 32) >>> 0, ...edges());
+  const game = await Game.create(c, query.has('webgl'), read(), query.get('play') ?? '', Number(query.get('seed') ?? Date.now() % 2 ** 32) >>> 0, ...edges(), desk());
   window.game = game;
   note.remove();
 
   let timer;
-  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { fit(); game.resize(c.width, c.height, ...edges()); }, 120); });
+  const refit = () => { clearTimeout(timer); timer = setTimeout(() => { fit(); game.resize(c.width, c.height, ...edges(), desk()); }, 120); };
+  addEventListener('resize', refit);
+  mouse.addEventListener('change', refit);
   let finger = null; // one finger plays; others are ignored
   const send = (kind) => (e) => {
     if (kind === 0) { wake(); if (finger !== null || e.button > 0) return; finger = e.pointerId; c.setPointerCapture(e.pointerId); }
@@ -95,7 +100,10 @@ try {
   };
   for (const [k, n] of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].entries()) c.addEventListener(n, send(k));
   c.addEventListener('pointerleave', () => { if (finger === null) game.away(); });
-  c.addEventListener('contextmenu', (e) => { e.preventDefault(); game.pointer(3, 0, 0, false); });
+  c.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (desk() && finger === null) game.pointer(4, e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio, false); else game.pointer(3, 0, 0, false);
+  });
   c.addEventListener('wheel', (e) => { e.preventDefault(); const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX; game.wheel(e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio, d * (e.deltaMode === 1 ? 20 : 1) * devicePixelRatio); }, { passive: false });
   addEventListener('keydown', (e) => {
     if (e.repeat || (e.code !== 'Escape' && e.code !== 'Space')) return;
@@ -104,9 +112,11 @@ try {
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else if (mood >= 0) audio.resume(); });
 
   const asked = new Set();
+  let hand = false;
   const loop = () => {
     requestAnimationFrame(loop);
     game.frame();
+    if (game.hot() !== hand) { hand = !hand; c.style.cursor = hand ? 'pointer' : ''; }
     for (let o; (o = game.poll());) carryOut(game, o);
     for (const f of game.missing()) if (!asked.has(f)) { asked.add(f); give(f).catch(async (e) => { console.warn(e); await wait(3000); asked.delete(f); }); }
   };

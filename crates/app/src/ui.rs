@@ -31,9 +31,13 @@ pub struct Page<A> {
     pub texts: Vec<String>,
     /// Where the finger is down, for buttons to give way under it.
     pub down: Option<(f32, f32)>,
+    /// Where the mouse rests, for what it can press to light up.
+    pub over: Option<(f32, f32)>,
+    /// Set for a mouse: flat buttons and small type, as on 1.x's page.
+    pub desk: bool,
     clip: Option<Rect>,
 }
-impl<A> Default for Page<A> { fn default() -> Self { Page { items: Vec::new(), hits: Vec::new(), areas: Vec::new(), texts: Vec::new(), down: None, clip: None } } }
+impl<A> Default for Page<A> { fn default() -> Self { Page { items: Vec::new(), hits: Vec::new(), areas: Vec::new(), texts: Vec::new(), down: None, over: None, desk: false, clip: None } } }
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Style { Gold, Tab, Leather }
@@ -67,7 +71,54 @@ impl<A: Clone> Page<A> {
     }
     fn give(&self, r: Rect) -> f32 { if self.down.is_some_and(|(x, y)| inside(r, x, y)) && self.clip.is_none_or(|c| self.down.is_some_and(|(x, y)| inside(c, x, y))) { 1.5 } else { 0.0 } }
 
+    /// Does the mouse rest here?
+    pub fn hot(&self, r: Rect) -> bool { self.over.is_some_and(|(x, y)| inside(r, x, y) && self.clip.is_none_or(|c| inside(c, x, y))) }
+
+    fn flat_button(&mut self, r: Rect, name: &str, style: Style, act: A) {
+        let hot = self.hot(r);
+        let y = r[1] + self.give(r) * 0.5 - if hot && style == Style::Gold { 0.9 } else { 0.0 };
+        let r1 = [r[0], y, r[2], r[3]];
+        let (skin, size, ink, light) = match style {
+            Style::Gold => (Skin::Brass, (r[3] * 0.44).min(11.6), 0x2a1606ff, [1.0, 1.0, 0.9, 0.16]),
+            Style::Tab => (Skin::Ghost, (r[3] * 0.42).min(7.1), INK, [0.0, 0.0, 0.0, 0.1]),
+            Style::Leather => (Skin::Night, (r[3] * 0.42).min(6.6), GOLD, [0.83, 0.66, 0.29, 0.16]),
+        };
+        self.boxed(skin, r1);
+        if hot { self.rect(r1, light) }
+        self.text(label(name, size, ink).spacing(if style == Style::Gold { 0.9 } else { 0.0 }), r[0] + r[2] / 2.0, y + r[3] / 2.0);
+        self.hit(r, name, act);
+    }
+
+    /// Choices side by side in one frame, wrapped to the width. Returns its height.
+    fn flat_seg(&mut self, x: f32, y: f32, width: f32, size: f32, items: impl IntoIterator<Item = (String, bool, A)>) -> f32 {
+        let (pad, h) = (size * 1.05, (size * 2.4).round());
+        let (mut at, mut row, mut wide, mut cells) = (0.0, 0.0, 0.0f32, Vec::new());
+        for (name, on, act) in items {
+            let w = (label(&name, size, INK).wide() + pad * 2.0).round().min(width);
+            if at + w > width && at > 0.0 { (at, row) = (0.0, row + 1.0) }
+            cells.push(([x + at, y + row * h, w, h], name, on, act));
+            at += w;
+            wide = wide.max(at);
+        }
+        let high = (row + 1.0) * h;
+        self.boxed(Skin::Ghost, [x, y, wide, high]);
+        for (r, name, on, act) in cells { self.cell(r, name, size, on, act) }
+        high
+    }
+    /// One choice of several.
+    pub fn cell(&mut self, r: Rect, name: String, size: f32, on: bool, act: A) {
+        if !self.sees(r) { return }
+        if on { self.boxed(Skin::Chosen, r) }
+        else {
+            if self.hot(r) { self.rect(r, [0.42, 0.27, 0.07, 0.16]) }
+            self.rect([r[0] + r[2] - 0.25, r[1] + 0.5, 0.5, r[3] - 1.0], [0.42, 0.27, 0.07, 0.3]);
+        }
+        self.text(label(&name, size, if on { GOLD } else { INK }), r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
+        self.hit(r, name, act);
+    }
+
     pub fn button(&mut self, r: Rect, name: &str, style: Style, act: A) {
+        if self.desk { return self.flat_button(r, name, style, act) }
         let [x, y, w, h] = r;
         let y = y + self.give(r);
         let size = (h * 0.42).min(15.0);
@@ -83,6 +134,7 @@ impl<A: Clone> Page<A> {
 
     /// A groove of choices, wrapped to the width. Returns its height.
     pub fn seg(&mut self, x: f32, y: f32, width: f32, size: f32, items: impl IntoIterator<Item = (String, bool, A)>) -> f32 {
+        if self.desk { return self.flat_seg(x, y, width, size, items) }
         let (pad, h) = (size * 0.75, size * 2.1);
         let mut rows: Vec<(f32, Vec<(String, bool, A, f32)>)> = vec![(0.0, Vec::new())];
         for (name, on, act) in items {
@@ -117,6 +169,15 @@ impl<A: Clone> Page<A> {
     /// The parchment sheet with a title and the way back. Returns the space left on it.
     pub fn sheet(&mut self, l: &Layout, title: &str, sub: &str, back: A) -> Rect {
         self.pic(Key::Sheet, Tf::at(0.0, 0.0), 1.0);
+        if self.desk {
+            let x = l.inset[0] + 13.3;
+            self.button([x, 11.0, 51.0, 17.0], "‹ 돌아가기", Style::Tab, back);
+            let t = label(title, 16.0, INK).left().spacing(1.8);
+            let end = x + 61.0 + t.wide();
+            self.text(t, x + 61.0, 19.5);
+            self.text(plain(sub, 6.7, INK2).left(), end + 8.0, 22.5);
+            return [x, 42.7, l.w - 2.0 * x, H - 50.0];
+        }
         let [x, y, w, h] = sheet(l);
         self.button([x + 14.0, y + 11.0, 72.0, 25.0], "‹ 돌아가기", Style::Tab, back);
         let t = label(title, 20.0, INK).left().spacing(2.0);
@@ -136,8 +197,9 @@ impl<A: Clone> Page<A> {
         if a.max() > 0.0 {
             let (size, k) = (rect[if across { 2 } else { 3 }], at / a.max());
             let bar = (size * size / a.length).max(16.0);
+            let thick = if self.desk { 4.4 } else { 2.0 };
             let from = (size - bar) * k.clamp(0.0, 1.0);
-            let r = if across { [rect[0] + from, rect[1] + rect[3] - 2.0, bar, 2.0] } else { [rect[0] + rect[2] - 2.0, rect[1] + from, 2.0, bar] };
+            let r = if across { [rect[0] + from, rect[1] + rect[3] - thick, bar, thick] } else { [rect[0] + rect[2] - thick, rect[1] + from, thick, bar] };
             self.rect(r, [0.35, 0.22, 0.08, 0.45]);
         }
         self.areas.push(a);
@@ -149,6 +211,7 @@ impl<A: Clone> Page<A> {
     pub fn cover(&mut self, l: &Layout, dark: f32, close: A) {
         self.hits.clear();
         self.areas.clear();
+        self.over = None;
         self.rect([0.0, 0.0, l.w, H], [0.0, 0.0, 0.0, dark]);
         self.hit([0.0, 0.0, l.w, H], "닫기", close);
     }
@@ -169,6 +232,9 @@ impl<A: Clone> Page<A> {
     /// The topmost thing under a point.
     pub fn under(&self, x: f32, y: f32) -> Option<&Hit<A>> { self.hits.iter().rev().find(|h| inside(h.rect, x, y)) }
 }
+
+/// Width and height of a banner in the desk layout.
+pub const BANNER: (f32, f32) = (106.7, 173.3);
 
 pub fn sheet(l: &Layout) -> Rect { let (a, b) = (l.inset[0].max(10.0), l.inset[1].max(10.0)); [a, 8.0, l.w - a - b, H - 16.0] }
 

@@ -1,5 +1,5 @@
 //! Screenshots of the battle in typical situations, without a GPU:
-//! cargo run --profile fast -p meb-app --example shots -- <folder> [width] [height]
+//! cargo run --profile fast -p meb-app --example shots -- <folder> [width] [height] [pc]
 use meb_app::{battle::{Battle, Config}, layout::Layout, menu::{Menus, Place}, paint::Canvas, save::{Data, Deck}, sprites::Sprites};
 use meb_domain::{Action, HeroId, Ref, Setup, ai::{Difficulty, choose_action}, legal_actions, story::Chapter, tutorial::Wait};
 use meb_render::{Frame, soft::Soft};
@@ -30,7 +30,8 @@ fn main() {
     let w: u32 = a.next().map_or(1300, |v| v.parse().unwrap());
     let h: u32 = a.next().map_or(600, |v| v.parse().unwrap());
     let px = h as f32 / 400.0;
-    let l = Layout::new(w as f32 / px, if w > 2 * h { 59.0 } else { 0.0 }, if w > 2 * h { 34.0 } else { 0.0 });
+    let pc = a.next().is_some();
+    let l = if pc { Layout::desk(w as f32 / px) } else { Layout::new(w as f32 / px, if w > 2 * h { 59.0 } else { 0.0 }, if w > 2 * h { 34.0 } else { 0.0 }) };
     let mut z = Shots { dir, w, h, s: Sprites::new(px, l.clone()), soft: Soft::default(), l: l.clone() };
     let deck = |id: &str| meb_domain::deck::DeckDef::find(id).unwrap_or(&meb_domain::deck::DECKS[0]).cards();
 
@@ -60,7 +61,11 @@ fn main() {
         settle(&mut b);
     }
     let (x, _, _) = l.hand(1, b.view.players[0].hand.len());
-    b.press(x, 385.0, true); run(&mut b, 0.4); z.save(&b, "7-focus"); b.release(x, 385.0); run(&mut b, 0.4);
+    if pc {
+        // what the mouse does by resting
+        for (p, name) in [((x, 385.0), "7-focus"), (b.spot(Ref::Unit(b.view.players[0].board[0].uid)), "7-unit")] { b.by_mouse(); b.moved(p.0, p.1); run(&mut b, 0.6); z.save(&b, name) }
+        b.away();
+    } else { b.press(x, 385.0, true); run(&mut b, 0.4); z.save(&b, "7-focus"); b.release(x, 385.0); run(&mut b, 0.4) }
     if let Some(u) = b.view.players[1].board.first() { let p = b.spot(Ref::Unit(u.uid)); b.press(p.0, p.1, true); b.release(p.0, p.1); run(&mut b, 0.2); z.save(&b, "8-look") }
     let p = l.hero[1]; b.press(p.0, p.1, true); b.release(p.0, p.1); z.save(&b, "9-hero");
     b.cancel(); b.ask_quit = true; z.save(&b, "10-quit");
@@ -69,6 +74,7 @@ fn main() {
     let own = Deck { id: "d1".into(), name: "숲의 노래".into(), faction: meb_domain::Faction::Elves, hero: HeroId::of("elrond_hero"), cards: first[1].cards() };
     let mut m = Menus::new(Data { cleared, wins: 12, losses: 7, decks: vec![own], sound: true }, l.clone(), 1);
     z.menu(&mut m, "20-menu");
+    if pc { m.hover(Some((l.w / 2.0, 230.0))); z.menu(&mut m, "20-menu-hover"); m.hover(None) }
     for (p, name) in [(Place::Versus, "21-versus"), (Place::Decks, "22-decks"), (Place::Collection, "23-collection"), (Place::Credits, "24-credits"), (Place::Story, "25-story")] { m.go(p); z.menu(&mut m, name) }
     m.picked = Some(6); z.menu(&mut m, "26-chapter");
     let id = meb_domain::story::CHAPTERS[6].id;

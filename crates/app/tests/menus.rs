@@ -449,3 +449,141 @@ fn 어떤_화면에서도_누를_것이_안전_영역_안에_있고_글자보다
         }
     }
 }
+
+// ─── PC 화면: 마우스로 다루고, 1.x 웹처럼 한눈에 보인다 ───
+
+fn pc() -> Player {
+    let mut p = Player::on(Data { decks: vec![elf_deck()], ..Data::default() }, Layout::desk(711.2));
+    p.0.touch = false;
+    p
+}
+impl Player {
+    fn at(place: Place) -> Self { let mut p = pc(); p.0.go(place); p.wait(0.1); p }
+    fn shown(&self, name: &str) -> bool { self.0.page.hits.iter().any(|h| h.name == name && h.rect[2] > 8.0 && h.rect[3] > 8.0) }
+    /// 카드가 놓인 칸: 한 줄에 몇 장인지, 온전히 보이는 줄이 몇인지.
+    fn cards(&self) -> (usize, usize) {
+        let hits: Vec<_> = self.0.page.hits.iter().filter(|h| CardId::all().any(|c| c.def().name == h.name)).collect();
+        let top = hits[0].rect[1];
+        let high = hits[0].rect[3];
+        let mut rows: Vec<i32> = hits.iter().filter(|h| h.rect[3] > high - 0.5).map(|h| h.rect[1] as i32).collect();
+        rows.dedup();
+        (hits.iter().filter(|h| (h.rect[1] - top).abs() < 0.5).count(), rows.len())
+    }
+}
+
+#[test]
+fn 피시에서는_대전_설정이_모두_한_화면에_보인다() {
+    let p = Player::at(Place::Versus);
+    for d in DECKS { assert!(p.shown(d.name), "{}", d.name) }
+    for n in ["아라곤", "세오덴", "기본 덱", "덱 보기", "무작위", "모르도르", "샤이어", "쉬움", "어려움", "상대가 먼저", "20", "40", "전투 시작"] { assert!(p.shown(n), "{n}") }
+    assert!(p.0.page.areas.iter().all(|a| a.max() == 0.0), "밀어야 보이는 것이 없다");
+}
+
+#[test]
+fn 피시에서는_카드가_여러_줄로_한눈에_보인다() {
+    let (across, rows) = Player::at(Place::Decks).cards();
+    assert!(across >= 7 && rows >= 3, "덱 편집기: {across} × {rows}");
+    let (across, rows) = Player::at(Place::Collection).cards();
+    assert!(across >= 8 && rows >= 3, "도감: {across} × {rows}");
+}
+
+#[test]
+fn 피시에서는_덱의_진영을_바로_고른다() {
+    let mut p = Player::at(Place::Decks);
+    p.tap("모르도르");
+    assert_eq!(p.0.deck.faction, Faction::Mordor);
+}
+
+#[test]
+fn 덱이_아주_많아도_피시_화면을_벗어나지_않는다() {
+    let decks: Vec<Deck> = (0..30).map(|i| Deck { id: format!("d{i}"), name: format!("아주 긴 이름의 덱 {i}"), ..elf_deck() }).collect();
+    let mut p = Player::on(Data { decks, ..Data::default() }, Layout::desk(711.2));
+    for place in [Place::Versus, Place::Decks] {
+        p.0.go(place);
+        if place == Place::Versus { p.tap("첫째 자손"); }
+        p.wait(0.1);
+        for h in &p.0.page.hits { assert!(h.rect[1] + h.rect[3] <= H, "{place:?} {}: {:?}", h.name, h.rect) }
+    }
+}
+
+#[test]
+fn 오른쪽_단추로_카드를_크게_본다() {
+    let mut p = Player::at(Place::Decks);
+    let name = p.0.page.hits.iter().find(|h| h.long.is_some()).unwrap().name.clone();
+    let (x, y) = p.find(&name).unwrap();
+    p.0.secondary(x, y);
+    assert_eq!(p.0.big.map(|c| c.def().name), Some(name.as_str()));
+    assert!(p.0.deck.cards.len() == 30, "덱은 그대로다");
+    p.0.secondary(x, y);
+    assert_eq!(p.0.big, None, "한 번 더 누르면 닫힌다");
+}
+
+#[test]
+fn 마우스는_오래_눌러도_누른_것이다() {
+    let mut p = Player::at(Place::Decks);
+    p.tap("+ 새 덱");
+    let name = p.0.page.hits.iter().find(|h| h.long.is_some()).unwrap().name.clone();
+    p.hold(&name);
+    assert_eq!((p.0.big, p.0.deck.cards.len()), (None, 1));
+}
+
+#[test]
+fn 마우스를_올리면_누를_수_있는_것이_반응한다() {
+    let mut p = pc();
+    let (x, y) = p.find("스토리").unwrap();
+    assert!(!p.0.hot());
+    p.0.hover(Some((x, y)));
+    p.wait(0.1);
+    assert!(p.0.hot());
+    p.0.hover(Some((3.0, 390.0)));
+    p.wait(0.1);
+    assert!(!p.0.hot());
+}
+
+#[test]
+fn 목록의_막대를_끌면_그만큼_내려간다() {
+    let mut p = Player::at(Place::Collection);
+    let a = p.0.page.areas[0];
+    let (x, y) = (a.rect[0] + a.rect[2] - 2.0, a.rect[1] + 5.0);
+    p.0.press(x, y);
+    p.0.moved(x, y + a.rect[3]);
+    p.wait(0.1);
+    p.0.release(x, y + a.rect[3]);
+    p.wait(0.5);
+    let last = CardId::all().filter(|c| c.def().collectible()).max_by_key(|c| (c.def().cost, c.def().name)).unwrap();
+    assert!(p.shown(last.def().name), "맨 아래까지 간다");
+}
+
+#[test]
+fn 피시에서는_손가락으로_하는_말을_쓰지_않는다() {
+    for place in [Place::Menu, Place::Versus, Place::Decks, Place::Collection, Place::Credits, Place::Story] {
+        let p = Player::at(place);
+        for t in &p.0.page.texts { for w in ["누르", "눌러", "밀어", "길게"] { assert!(!t.contains(w), "{place:?}: {t}") } }
+    }
+}
+
+#[test]
+fn 어떤_피시_화면에서도_누를_것이_화면_안에_있다() {
+    for w in [711.2, 760.0, 950.0, 1422.0] {
+        for place in [Place::Menu, Place::Versus, Place::Decks, Place::Collection, Place::Credits, Place::Story, Place::Talk { chapter: CHAPTERS[0].id, after: false }] {
+            let mut p = Player::on(Data { decks: vec![elf_deck()], ..Data::default() }, Layout::desk(w));
+            p.0.go(place);
+            p.wait(0.1);
+            for h in &p.0.page.hits { assert!(h.rect[0] >= -0.5 && h.rect[0] + h.rect[2] <= w + 0.5 && h.rect[1] >= 0.0 && h.rect[1] + h.rect[3] <= H, "{w} {place:?} {}: {:?}", h.name, h.rect) }
+        }
+    }
+}
+
+#[test]
+fn 피시_창이_좁고_길어도_화면이_잘리지_않는다() {
+    use meb_app::Screen;
+    let s = Screen { w: 1200, h: 900, left: 0.0, right: 0.0, desk: true };
+    let (l, top) = (s.layout(), s.top());
+    assert!((l.w - 711.2).abs() < 0.2, "{}", l.w);
+    assert!((s.px() - 1200.0 / 711.2).abs() < 0.01);
+    assert!((top - (900.0 - 400.0 * s.px()) / 2.0 / s.px()).abs() < 0.5, "위아래로 고르게 남긴다");
+    let wide = Screen { w: 2560, h: 1080, ..s };
+    assert_eq!((wide.top(), wide.layout().w.round()), (0.0, 948.0));
+    let phone = Screen { w: 2400, h: 1080, desk: false, ..s };
+    assert!(!phone.layout().desk && phone.top() == 0.0);
+}

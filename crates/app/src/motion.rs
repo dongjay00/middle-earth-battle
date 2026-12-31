@@ -141,6 +141,13 @@ impl Sparks {
             self.all.push(Particle { x: x + px, y: y + py, vx: a.cos() * v, vy: a.sin() * v - speed * 0.2, age: 0.0, life, size, look });
         }
     }
+    /// Embers drifting up from a line `wide` units long.
+    pub fn embers(&mut self, x: f32, y: f32, wide: f32, n: usize) {
+        for _ in 0..n.min(MANY.saturating_sub(self.all.len())) {
+            let (at, side, up, life, size) = (self.rnd(), self.rnd() - 0.5, self.rnd(), self.rnd(), self.rnd());
+            self.all.push(Particle { x: x + at * wide, y, vx: side * 24.0, vy: -60.0 - up * 420.0, age: 0.0, life: 2.0 + life * 3.0, size: 0.5 + size * 0.9, look: Spark::Ember });
+        }
+    }
     pub fn step(&mut self, dt: f32) {
         let drag = (-1.8 * dt).exp();
         self.all.retain_mut(|p| {
