@@ -3,6 +3,7 @@
 # Nothing is published. Needs the keys in ~/.config/middle-earth-battle.
 set -e
 cd "$(dirname "$0")/.."
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 [ -z "$(git status --porcelain)" ] || { echo "commit first: the files must match a commit" >&2; exit 1; }
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 rm -rf target/dist && mkdir -p target/dist
