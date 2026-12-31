@@ -8,12 +8,14 @@ use crate::words;
 
 /// Made by other cards, but worth seeing.
 const EXTRA: [&str; 4] = ["one_ring", "black_arrow", "white_gandalf", "kili"];
+/// Every card the collection shows.
+pub(super) fn shown() -> impl Iterator<Item = CardId> { CardId::all().filter(|c| { let c = c.def(); !c.story && (!c.token || EXTRA.contains(&c.id)) }) }
 const TABS: [Option<Faction>; 8] = [None, Some(Faction::Gondor), Some(Faction::Elves), Some(Faction::Mordor), Some(Faction::Isengard), Some(Faction::Dwarves), Some(Faction::Shire), Some(Faction::Neutral)];
 const NOTE: &str = "이 게임은 J.R.R. 톨킨의 『호빗』과 『반지의 제왕』에 바치는 «비상업적 팬 프로젝트»입니다. 작품 속 이름과 이야기에 대한 권리는 톨킨 재단과 각 권리자에게 있습니다. 카드 그림은 귀스타브 도레, 아서 래컴, 하워드 파일, 욘 바우에르, 테오도르 키텔센 등 저작권이 만료된 19~20세기 초 화가들의 작품을 가져와 다듬었습니다. 지도는 Ian Alexander의 「Sketch Map of Middle-earth」(CC BY-SA 4.0)를 바탕으로 했습니다. 글꼴은 나눔명조와 Cinzel(SIL OFL)입니다.";
 
 impl Menus {
     pub(super) fn collection(&self, p: &mut Page<Act>) {
-        let mut list: Vec<CardId> = CardId::all().filter(|c| { let c = c.def(); !c.story && (!c.token || EXTRA.contains(&c.id)) && self.tab.is_none_or(|t| t == c.faction) }).collect();
+        let mut list: Vec<CardId> = shown().filter(|c| self.tab.is_none_or(|t| t == c.def().faction)).collect();
         list.sort_by_key(|c| (c.def().cost, c.def().name));
         let [x, y, w, h] = p.sheet(&self.l, "카드 도감", &format!("{}장 · 카드를 누르면 크게 봅니다", list.len()), Act::Back);
         let top = y + 2.0 + p.seg(x, y + 2.0, w, 11.0, TABS.map(|t| (t.map_or("전체", words::faction).to_string(), self.tab == t, Act::Tab(t)))) + 6.0;

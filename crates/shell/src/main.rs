@@ -1,6 +1,7 @@
 //! The desktop app.
 //!
-//! middle-earth-battle [versus | decks | collection | credits | story | tutorial | <chapter>] [--bench]   (--bench: print frame times after ten seconds and quit)
+//! middle-earth-battle [versus | decks | collection | credits | story | tutorial | <chapter>] [--bench] [--update]
+//! --bench: print frame times after ten seconds and quit. --update: take a new version without asking.
 #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
 fn main() {}
 
@@ -11,10 +12,12 @@ fn main() { desktop::run() }
 mod files;
 #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
 mod sound;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+mod updater;
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
 mod desktop {
-    use crate::{files, sound::Sound};
+    use crate::{files, sound::Sound, updater::{News, Updater}};
     use meb_app::{Screen, battle::Key, out::Out};
     use meb_render::{Gpu, wgpu};
     use meb_shell::{Host, start};
@@ -28,7 +31,7 @@ mod desktop {
         window::{Fullscreen, Window, WindowId},
     };
 
-    struct Desktop { t0: Instant, win: Option<Arc<Window>>, host: Option<Host>, sound: Sound, at: (f32, f32), start: String, bench: bool, warm: bool,
+    struct Desktop { t0: Instant, win: Option<Arc<Window>>, host: Option<Host>, sound: Sound, updater: Updater, at: (f32, f32), start: String, bench: bool, warm: bool, update: bool,
         /// The deck name being typed.
         naming: Option<String>,
     }
@@ -36,7 +39,8 @@ mod desktop {
     pub fn run() {
         let args: Vec<String> = std::env::args().skip(1).collect();
         let mut app = Desktop {
-            t0: Instant::now(), win: None, host: None, sound: Sound::open(), at: (0.0, 0.0), warm: false, naming: None,
+            t0: Instant::now(), win: None, host: None, sound: Sound::open(), updater: Updater::look(), at: (0.0, 0.0), warm: false, naming: None,
+            update: args.iter().any(|a| a == "--update"),
             bench: args.iter().any(|a| a == "--bench"),
             start: args.into_iter().find(|a| !a.starts_with("--")).unwrap_or_default(),
         };
@@ -99,10 +103,19 @@ mod desktop {
                 WindowEvent::RedrawRequested => {
                     let t0 = self.t0;
                     host.frame(|| t0.elapsed().as_secs_f64() * 1000.0);
+                    while let Some(n) = self.updater.poll() {
+                        match n { 
+                            News::Feed(f) => { host.app.news(&f); if self.update && let Some(r) = host.app.offer().filter(|r| r.installs) { self.updater.fetch(r.clone()) } }
+                            News::Progress(100) if self.update => if self.updater.install() { el.exit() },
+                            News::Progress(p) => host.app.progress(p),
+                        }
+                    }
                     while let Some(o) = host.poll() {
                         match o {
                             Out::Save(s) => files::save(&s),
-                            Out::Link(u) | Out::Update(u) => files::browse(&u),
+                            Out::Link(u) => files::browse(&u),
+                            Out::Update(_) => if let Some(r) = host.app.offer() { self.updater.fetch(r.clone()) },
+                            Out::Install => if self.updater.install() { el.exit() },
                             // typed straight into the page: Enter ends it
                             Out::Ask(_) => { self.naming = Some(String::new()); win.set_ime_allowed(true) }
                             Out::Leave => el.exit(),

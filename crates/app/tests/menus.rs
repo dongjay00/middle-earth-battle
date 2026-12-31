@@ -4,7 +4,7 @@ use meb_app::layout::{H, Layout};
 use meb_app::menu::{Fight, Menus, Place, TUTORIAL};
 use meb_app::out::{Mood, Out};
 use meb_app::save::{Data, Deck};
-use meb_app::update::{Device, newer};
+use meb_app::update::{DESKTOP, Device, newer};
 use meb_domain::{CardId, Faction, HeroId, ai::Difficulty, deck::DECKS, story::CHAPTERS};
 
 struct Player(Menus);
@@ -371,6 +371,40 @@ fn 기기에_맞는_것을_고른다() {
     let i = get(Device::Ios).unwrap();
     assert!(!i.installs && i.url.ends_with("tag/v2.0.1"), "iOS는 스스로 설치할 수 없어 받는 곳을 연다");
     assert_eq!(get(Device::Web), None, "웹은 늘 최신이다");
+}
+
+#[test]
+fn 데스크톱은_서명이_함께_있을_때만_스스로_설치한다() {
+    let with = |files: &[String]| {
+        let list: Vec<String> = files.iter().map(|f| format!(r#"{{"browser_download_url":"{HOME}download/v2.0.1/{f}"}}"#)).collect();
+        newer(&format!(r#"{{"tag_name":"v2.0.1","html_url":"{HOME}tag/v2.0.1","assets":[{}]}}"#, list.join(",")), "2.0.0", Device::Desktop).unwrap()
+    };
+    let (file, sig) = (format!("meb{DESKTOP}"), format!("meb{DESKTOP}.sig"));
+    let r = with(&[sig.clone(), file.clone()]);
+    assert!(r.installs && r.url.ends_with(&file) && r.signature.unwrap().ends_with(&sig));
+    assert!(!with(&[file]).installs && !with(&[]).installs, "없으면 받는 곳을 연다");
+}
+
+#[test]
+fn 다_받아도_누르기_전에는_설치하지_않는다() {
+    let mut p = fresh();
+    p.0.release = newer(&feed("v9.0.0", HOME), "2.0.0", Device::Android);
+    p.wait(0.05);
+    p.tap("새 버전");
+    p.0.progress(100);
+    p.wait(0.05);
+    assert!(!p.0.out.contains(&Out::Install));
+    p.tap("지금 설치");
+    assert!(p.0.out.contains(&Out::Install));
+    assert!(p.find("설치하는 중").is_some());
+}
+
+#[test]
+fn 메뉴와_도감이_같은_장수를_말한다() {
+    let mut p = fresh();
+    let n = p.0.page.texts.iter().find_map(|t| t.strip_suffix("장의 카드").map(String::from)).unwrap();
+    p.tap("카드 도감");
+    assert!(p.says(&format!("{n}장")), "{n}");
 }
 
 #[test]

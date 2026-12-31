@@ -183,9 +183,10 @@ impl App {
     /// The answer to `Out::Ask`.
     pub fn answer(&mut self, text: &str) { self.menus.named(text) }
 
+    pub fn offer(&self) -> Option<&update::Release> { self.menus.release.as_ref() }
     /// What the shell read from [`update::FEED`].
     pub fn news(&mut self, feed: &str) { self.menus.release = update::newer(feed, env!("CARGO_PKG_VERSION"), update::Device::this()) }
-    /// How much of the new version is here, in percent; below zero: it failed.
+    /// How much of the new version is here, in percent; 100: it can be installed; below zero: it failed.
     pub fn progress(&mut self, percent: i32) { self.menus.progress(percent) }
 
     /// What the device should do. Sound that is switched off is already left out.

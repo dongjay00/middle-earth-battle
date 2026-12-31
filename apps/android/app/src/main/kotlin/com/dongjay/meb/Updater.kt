@@ -21,6 +21,8 @@ import kotlin.concurrent.thread
 class Updater(private val activity: Activity, private val news: (ByteArray) -> Unit, private val progress: (Int) -> Unit) {
     private val action = "${activity.packageName}.UPDATE"
     private val trial = activity.intent.getStringExtra("news")?.takeIf { activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 }
+    /** The session holding a complete download. */
+    @Volatile private var ready = -1
     private val installer = activity.packageManager.packageInstaller
 
     private val result = object : BroadcastReceiver() {
@@ -47,7 +49,7 @@ class Updater(private val activity: Activity, private val news: (ByteArray) -> U
         catch (e: Exception) { Log.i("meb", "no news: $e") }
     }
 
-    fun install(url: String) = thread {
+    fun fetch(url: String) = thread {
         var id = -1
         try {
             val from = open(trial?.let { "$it/app.apk" } ?: url)
@@ -74,14 +76,25 @@ class Updater(private val activity: Activity, private val news: (ByteArray) -> U
                     }
                     session.fsync(to)
                 }
-                progress(100)
+            }
+            ready = id
+            progress(100)
+        } catch (e: Exception) { fail(id, e) }
+    }
+
+    fun install() = thread {
+        val id = ready
+        try {
+            installer.openSession(id).use { session ->
                 val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                 session.commit(PendingIntent.getBroadcast(activity, id, Intent(action).setPackage(activity.packageName), PendingIntent.FLAG_UPDATE_CURRENT or mutable).intentSender)
             }
-        } catch (e: Exception) {
-            Log.w("meb", "update", e)
-            if (id >= 0) try { installer.abandonSession(id) } catch (_: Exception) {}
-            progress(-1)
-        }
+        } catch (e: Exception) { fail(id, e) }
+    }
+
+    private fun fail(id: Int, e: Exception) {
+        Log.w("meb", "update", e)
+        if (id >= 0) try { installer.abandonSession(id) } catch (_: Exception) {}
+        progress(-1)
     }
 }

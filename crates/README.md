@@ -59,8 +59,12 @@ apps/ios/build-ipa.sh
 | 웹 | 배포하면 끝 |
 | 안드로이드 | 앱 안에서 받아 설치. 같은 키로 서명한 APK만 설치됨. 처음에는 "이 출처 허용"이 필요하고 Play 프로텍트가 막을 수 있음 |
 | iOS | 받는 곳을 엶. 서명 안 된 IPA는 스스로 설치할 수 없음 |
-| 데스크톱 | 아직 받는 곳만 엶 |
+| 데스크톱 | 받아서 서명을 확인하고 실행 파일을 바꾼 뒤 다시 시작. 릴리스에 실행 파일과 `.sig`가 함께 없으면 받는 곳을 엶 |
 
 ```bash
 (cd apps/android && ./gradlew assembleRelease -Prelease)   # 1.x를 잇는 진짜 앱. ~/.config/middle-earth-battle의 키로 서명
+crates/shell/desktop/build.sh                              # 이 컴퓨터용 데스크톱 앱 → target/desktop
 ```
+
+데스크톱 업데이트는 `~/.config/middle-earth-battle/update.key`로 서명하고, 앱에는 짝인 공개 키(`crates/shell/desktop/update.pub`)가 들어 있습니다.
+이 키를 잃어버리면 이미 설치된 데스크톱 앱은 더는 스스로 업데이트하지 못합니다.

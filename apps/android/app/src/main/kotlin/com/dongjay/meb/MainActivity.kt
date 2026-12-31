@@ -144,7 +144,8 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
                 4 -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(text))) } catch (e: ActivityNotFoundException) { Log.w("meb", e) }
                 5 -> ask(text)
                 6 -> moveTaskToBack(true)
-                7 -> updater.install(text)
+                7 -> updater.fetch(text)
+                8 -> updater.install()
             }
         }
     }

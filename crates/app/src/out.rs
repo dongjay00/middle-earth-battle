@@ -33,8 +33,10 @@ pub enum Out {
     Ask(String),
     /// The back button at the top of the menus: leave the app.
     Leave,
-    /// Fetch and install the new version at this address, and tell `App::progress` how it goes.
+    /// Fetch the new version at this address, and tell `App::progress` how it goes.
     Update(String),
+    /// Put the fetched version in place; the app may end here.
+    Install,
 }
 
 impl Out {
@@ -49,6 +51,7 @@ impl Out {
             Out::Ask(_) => (5, 0, 1.0),
             Out::Leave => (6, 0, 1.0),
             Out::Update(_) => (7, 0, 1.0),
+            Out::Install => (8, 0, 1.0),
         }
     }
     /// What goes with a save, a link or a question.

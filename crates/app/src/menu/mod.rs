@@ -85,6 +85,8 @@ pub struct Menus {
 struct Scroll { at: f32, v: f32 }
 struct Press { from: (f32, f32), last: (f32, f32), age: f32, area: Option<u8>, dragging: bool, done: bool }
 
+const INSTALLING: i32 = 101;
+
 impl Menus {
     pub fn new(data: Data, l: Layout, seed: u32) -> Self {
         let first = deck_of(Faction::Gondor);
@@ -232,9 +234,12 @@ impl Menus {
             Act::Back => { let to = match self.at { Place::Decks => self.from, Place::Talk { .. } => Place::Story, _ => Place::Menu }; self.go(to) }
             Act::Close => (self.big, self.peek, self.factions, self.picked) = (None, false, false, None),
             Act::Sound => { self.data.sound = !self.data.sound; self.out.push(Out::Sound(Sfx::Click, 1.0)); self.save() }
-            Act::Update => if let (Some(r), None) = (self.release.clone(), self.fetched) {
-                if r.installs { self.fetched = Some(0) }
-                self.out.push(if r.installs { Out::Update(r.url) } else { Out::Link(r.url) });
+            Act::Update => match (self.release.clone(), self.fetched) {
+                (Some(r), None) if r.installs => { self.fetched = Some(0); self.out.push(Out::Update(r.url)) }
+                (Some(r), None) => self.out.push(Out::Link(r.url)),
+                // not by itself: the player may be in the middle of a battle by the time it is here
+                (Some(_), Some(100)) => { self.fetched = Some(INSTALLING); self.out.push(Out::Install) }
+                _ => {}
             },
             Act::Tutorial => self.fight = Some(Fight::Tutorial),
             Act::Look(c) => self.big = Some(c),
@@ -296,7 +301,7 @@ impl Menus {
             ("스토리", format!("『호빗』·『반지의 제왕』 · {done}/{}장", CHAPTERS.len()), Act::Go(Place::Story)),
             ("1인 대전", "컴퓨터와 겨루기".into(), Act::Go(Place::Versus)),
             ("덱 편집", "나만의 30장 덱 만들기".into(), Act::Go(Place::Decks)),
-            ("카드 도감", format!("{}장의 카드", CardId::all().filter(|c| c.def().collectible()).count()), Act::Go(Place::Collection)),
+            ("카드 도감", format!("{}장의 카드", library::shown().count()), Act::Go(Place::Collection)),
             ("그림 출처", "퍼블릭 도메인 삽화 목록".into(), Act::Go(Place::Credits)),
         ];
         let w = ((l.w - l.inset[0] - l.inset[1] - 60.0) / 3.0).min(200.0);
@@ -310,7 +315,7 @@ impl Menus {
         }
         p.button([l.w - l.inset[1].max(14.0) - 92.0, 12.0, 92.0, 26.0], if self.data.sound { "♪ 소리 켜짐" } else { "♪ 소리 꺼짐" }, Style::Leather, Act::Sound);
         if let Some(r) = &self.release {
-            let name = match self.fetched { Some(100) => "설치하는 중".into(), Some(n) => format!("받는 중 {n}%"), None => format!("새 버전 {} 받기", r.version) };
+            let name = match self.fetched { Some(INSTALLING) => "설치하는 중".into(), Some(100) => "지금 설치".into(), Some(n) => format!("받는 중 {n}%"), None => format!("새 버전 {} 받기", r.version) };
             p.button([l.inset[0].max(14.0), 12.0, 132.0, 26.0], &name, Style::Gold, Act::Update);
         }
         p.text(plain(format!("비상업 팬 프로젝트 · J.R.R. 톨킨의 작품에 바칩니다 · 전적 {}승 {}패 · v{}", self.data.wins, self.data.losses, env!("CARGO_PKG_VERSION")), 9.6, 0xa8916aff), mid, 386.0);
