@@ -9,6 +9,8 @@ fn main() {
         println!("cargo:rerun-if-changed={}", root.join(dir).display());
         for f in fs::read_dir(root.join(dir)).unwrap() {
             let name = f.unwrap().file_name().into_string().unwrap();
+            // this weight is only for the 1.x app
+            if name == "NanumMyeongjo-Bold.ttf" { continue }
             if [".jpg", ".webp", ".ttf"].iter().any(|e| name.ends_with(e)) { files.push(format!("{dir}/{name}")) }
         }
     }

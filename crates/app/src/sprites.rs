@@ -183,7 +183,11 @@ impl Sprites {
     pub fn prepare(&mut self, todo: &mut Vec<Key>) {
         todo.retain(|k| !self.map.contains_key(k));
         let n = if cfg!(target_arch = "wasm32") { 1 } else { std::thread::available_parallelism().map_or(2, |n| n.get().min(8)) };
-        let batch: Vec<Key> = todo.drain(todo.len().saturating_sub(n)..).collect();
+        self.prepare_by(n, todo)
+    }
+    /// The last come first, whatever `n` is: the order decides how well they pack.
+    fn prepare_by(&mut self, n: usize, todo: &mut Vec<Key>) {
+        let batch: Vec<Key> = todo.drain(todo.len().saturating_sub(n)..).rev().collect();
         if n == 1 { for k in batch { self.get(&k); } }
         else {
             let (px, l) = (self.px, &self.l);
@@ -670,10 +674,13 @@ mod tests {
         for (px, layers) in [(2.7, 7), (3.6, 12)] {
             let l = Layout::new(866.0, 0.0, 0.0);
             let b = Battle::new(Config::new(Setup::new([DECKS[1].hero(), DECKS[2].hero()], [DECKS[1].cards(), DECKS[2].cards()], 1), Difficulty::Normal), l.clone());
-            let mut s = Sprites::new(px, l);
-            let mut todo = b.pictures();
-            while !todo.is_empty() { s.prepare(&mut todo) }
-            assert!(s.atlas.layer_count() <= layers, "{px}: {} × 16MB", s.atlas.layer_count());
+            // the same on phones with few cores and with many
+            for cores in [2, 8] {
+                let mut s = Sprites::new(px, l.clone());
+                let mut todo = b.pictures();
+                while !todo.is_empty() { s.prepare_by(cores, &mut todo); s.atlas.pending.clear() }
+                assert!(s.atlas.layer_count() <= layers, "{px}, {cores} cores: {} × 16MB", s.atlas.layer_count());
+            }
         }
     }
 

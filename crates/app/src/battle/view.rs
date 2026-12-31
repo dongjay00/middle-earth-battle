@@ -43,7 +43,7 @@ impl Battle {
         out.extend(["당신의 차례", "상대의 차례", "당신이 먼저 시작합니다", "상대가 먼저 시작합니다"].map(|t| Pic::Label(banner_label(t))));
         out.extend("0123456789-+/".chars().map(Pic::Digit));
         // baked from the end: large pictures first, so that the small ones fill the gaps they leave
-        out.sort_by_key(|k| match k { Pic::Card(_) => 3, Pic::Table | Pic::Mat(_) => 2, Pic::Token(..) | Pic::Hero(..) | Pic::Place(_) | Pic::Band => 1, _ => 0 });
+        out.sort_by_key(|k| match k { Pic::Table | Pic::Mat(_) => 3, Pic::Card(_) => 2, Pic::Token(..) | Pic::Hero(..) | Pic::Place(_) | Pic::Band => 1, _ => 0 });
         out
     }
 

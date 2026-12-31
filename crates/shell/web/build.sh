@@ -6,4 +6,4 @@ cargo build --release -p meb-shell --lib --target wasm32-unknown-unknown
 wasm-bindgen --target web --no-typescript --out-dir target/web/pkg target/wasm32-unknown-unknown/release/meb_shell.wasm
 cp crates/shell/web/index.html target/web/
 mkdir -p target/web/assets
-for d in art ui tex fonts sfx; do rsync -a --delete "apps/mobile/assets/$d" target/web/assets/; done
+for d in art ui tex fonts sfx; do rm -rf "target/web/assets/$d"; cp -R "apps/mobile/assets/$d" target/web/assets/; done

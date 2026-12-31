@@ -36,6 +36,8 @@ cargo run --profile fast -p meb-shell                 # 데스크톱 (인자: de
 # 웹 → http://localhost:5320 (?play=decks처럼 화면 지정, ?webgl: WebGL 2 강제)
 crates/shell/web/build.sh && python3 -m http.server 5320 -d target/web
 
+# Vercel은 crates/shell/web/vercel.sh로 같은 것을 만듦
+
 # 안드로이드 (1.x 앱과 나란히 설치됨)
 cargo ndk -t arm64-v8a -P 29 -o apps/android/app/src/main/jniLibs build --release -p meb-shell --lib
 (cd apps/android && ./gradlew assembleRelease)
